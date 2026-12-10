@@ -1,0 +1,24 @@
+# fly.toml app configuration file generated for filo on 2026-11-27T15:54:47+01:00
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'filo'
+primary_region = 'fra'
+
+[build]
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+[[vm]]
+[mounts]
+  source = "filo_data"
+  destination = "/data"
+  memory = '1gb'
+  cpu_kind = 'shared'
+  cpus = 1

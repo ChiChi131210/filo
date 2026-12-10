@@ -1,0 +1,4334 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filo — Chat Privata</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <meta name="theme-color" content="#5b5ce6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Filo" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <style>
+    :root {
+      --bg-app: #f4f5fb;
+      --bg-panel: #ffffff;
+      --bg-card: #f8f9fe;
+      --bg-hover: #eef0fb;
+      --bg-in: #ffffff;
+      --bg-out: linear-gradient(135deg, #5b5ce6 0%, #6d4aff 100%);
+      --text-main: #181a2a;
+      --text-muted: #6b7280;
+      --text-out: #ffffff;
+      --accent: #5b5ce6;
+      --accent-soft: #ebeafe;
+      --accent-hover: #4b4cd6;
+      --online: #10b981;
+      --danger: #e11d48;
+      --border: #e4e6f1;
+      --input-bg: #f1f3fa;
+      --shadow: 0 10px 30px rgba(75, 76, 214, 0.08);
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #111322;
+      --bg-panel: #171a2e;
+      --bg-card: #1e223b;
+      --bg-hover: #262b4a;
+      --bg-in: #222742;
+      --bg-out: linear-gradient(135deg, #5b5ce6 0%, #7c3aed 100%);
+      --text-main: #f3f4f8;
+      --text-muted: #9ca3af;
+      --text-out: #ffffff;
+      --accent: #6c6df0;
+      --accent-soft: rgba(108, 109, 240, 0.18);
+      --accent-hover: #5b5ce6;
+      --online: #34d399;
+      --danger: #fb7185;
+      --border: #2c3152;
+      --input-bg: #252a47;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-app);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .boot-screen.active {
+      display: flex;
+    }
+
+    .auth-screen {
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, #e5e7ff 0%, var(--bg-app) 55%);
+    }
+
+    html[data-theme="dark"] .auth-screen {
+      background: var(--bg-app);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .auth-brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #5b5ce6 0%, #7c3aed 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .auth-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--input-bg);
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--accent);
+      background: var(--bg-panel);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.94;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #5b5ce6 0%, #6d4aff 100%);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--online);
+      color: #fff;
+    }
+
+    .msg-feedback {
+      margin-top: 12px;
+      font-size: 13px;
+      min-height: 18px;
+      color: var(--danger);
+    }
+
+    .msg-feedback.ok {
+      color: #059669;
+    }
+
+    .app-shell {
+      display: none;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    .app-shell.active {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      min-width: 0;
+    }
+
+    .top-bar {
+      height: 62px;
+      padding: 0 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .me-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .clickable-header {
+      cursor: pointer;
+      padding: 4px 6px;
+      margin-left: -6px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+
+    .clickable-header:hover {
+      background: var(--bg-hover);
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .online-dot {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--online);
+      border: 2px solid var(--bg-panel);
+    }
+
+    .me-texts {
+      min-width: 0;
+    }
+
+    .me-name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .me-handle {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .online-label {
+      color: var(--online);
+      font-weight: 600;
+    }
+
+    .typing-label {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .icon-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .notif-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--accent-soft);
+      color: var(--text-main);
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .notif-banner.active {
+      display: flex;
+    }
+
+    .stories-bar {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stories-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .stories-strip {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .story-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 58px;
+      flex-shrink: 0;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+    }
+
+    .story-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      padding: 2px;
+      border: 2px dashed var(--border);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .story-ring.unseen {
+      border: 2.5px solid var(--accent);
+    }
+
+    .story-ring.seen {
+      border: 2px solid var(--text-muted);
+      opacity: 0.85;
+    }
+
+    .story-ring .avatar {
+      width: 40px;
+      height: 40px;
+    }
+
+    .story-plus-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--bg-panel);
+    }
+
+    .story-pill-name {
+      font-size: 11px;
+      max-width: 58px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-main);
+    }
+
+    .search-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-box input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .chat-item:hover,
+    .chat-item.active {
+      background: var(--bg-hover);
+    }
+
+    .chat-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .chat-row-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .chat-preview {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .unread-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      background: var(--bg-app);
+      min-width: 0;
+    }
+
+    .empty-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .chat-view {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+    }
+
+    .chat-view.active {
+      display: flex;
+    }
+
+    .chat-settings-drawer {
+      display: none;
+      padding: 12px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-settings-drawer.active {
+      display: flex;
+    }
+
+    .wallpaper-bar {
+      display: none;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .wallpaper-bar.active {
+      display: flex;
+    }
+
+    .wallpaper-preset {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+    }
+
+    .wallpaper-preset.active {
+      border-color: var(--accent);
+      transform: scale(1.08);
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-color: var(--bg-app);
+      background-size: cover;
+      background-position: center;
+    }
+
+    .bubble {
+      max-width: 74%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      box-shadow: 0 2px 8px rgba(24, 26, 42, 0.08);
+      position: relative;
+      transition: outline 0.2s ease, transform 0.2s ease;
+    }
+
+    .bubble.selected {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .bubble.in {
+      align-self: flex-start;
+      background: var(--bg-in);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+    }
+
+    .bubble.out {
+      align-self: flex-end;
+      background: var(--bg-out);
+      color: var(--text-out);
+      border-top-right-radius: 4px;
+    }
+
+    .bubble.deleted {
+      opacity: 0.72;
+      font-style: italic;
+    }
+
+    .quoted-box {
+      padding: 6px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      border-left: 3px solid var(--accent);
+      background: rgba(91, 92, 230, 0.1);
+      cursor: pointer;
+    }
+
+    .bubble.out .quoted-box {
+      border-left-color: #ffffff;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .quoted-sender {
+      font-weight: 700;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    .quoted-text {
+      opacity: 0.9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 260px;
+    }
+
+    .media-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .media-wrap img {
+      max-width: 280px;
+      max-height: 300px;
+      border-radius: 10px;
+      object-fit: cover;
+      cursor: pointer;
+      display: block;
+    }
+
+    .media-wrap video {
+      max-width: 300px;
+      max-height: 300px;
+      border-radius: 10px;
+      display: block;
+      background: #000;
+    }
+
+    .media-actions {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+    }
+
+    .media-btn {
+      border: none;
+      background: rgba(0, 0, 0, 0.14);
+      color: inherit;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bubble.in .media-btn {
+      background: var(--input-bg);
+      color: var(--text-main);
+    }
+
+    .reactions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .reaction-chip {
+      border: 1px solid rgba(128, 128, 128, 0.28);
+      background: rgba(255, 255, 255, 0.85);
+      color: #181a2a;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    html[data-theme="dark"] .bubble.in .reaction-chip {
+      background: var(--input-bg);
+      color: var(--text-main);
+    }
+
+    .reaction-chip.mine {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .bubble.out .reaction-chip.mine {
+      background: rgba(255, 255, 255, 0.25);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .reaction-picker {
+      display: none;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .reaction-picker.open {
+      display: inline-flex;
+    }
+
+    .picker-emoji-btn {
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+
+    .picker-emoji-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .bubble-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 10px;
+      opacity: 0.88;
+      flex-wrap: wrap;
+    }
+
+    .edited-tag {
+      font-style: italic;
+      opacity: 0.85;
+    }
+
+    .read-tick {
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: -1px;
+    }
+
+    .read-tick.seen {
+      color: #34d399;
+    }
+
+    .msg-action-btn {
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 11px;
+      opacity: 0.82;
+      padding: 0 2px;
+    }
+
+    .msg-action-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
+    .voice-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 220px;
+    }
+
+    .voice-box audio {
+      width: 100%;
+      height: 34px;
+    }
+
+    .edit-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--accent-soft);
+      border-top: 1px solid var(--border);
+      border-left: 4px solid #059669;
+    }
+
+    .edit-banner.active {
+      display: flex;
+    }
+
+    .reply-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+    }
+
+    .reply-banner.active {
+      display: flex;
+    }
+
+    .reply-banner-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .reply-banner-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .reply-banner-snippet {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .composer {
+      padding: 10px 14px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .composer input[type="text"] {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      outline: none;
+      min-width: 0;
+    }
+
+    .composer input[type="text"]:focus {
+      border-color: var(--accent);
+      background: var(--bg-panel);
+    }
+
+    .rec-btn {
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .rec-btn.recording {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    .calls-view,
+    .settings-view {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      overflow-y: auto;
+      background: var(--bg-app);
+    }
+
+    .calls-view.active,
+    .settings-view.active {
+      display: flex;
+    }
+
+    .calls-content,
+    .settings-content {
+      max-width: 680px;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .call-log-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .call-log-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .call-log-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .call-log-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .settings-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(24, 26, 42, 0.04);
+    }
+
+    .settings-section h3 {
+      font-size: 15px;
+      margin-bottom: 12px;
+      color: var(--accent);
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .switch-row small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .toast-popup {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 90;
+      max-width: 320px;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 30px rgba(24, 26, 42, 0.18);
+      cursor: pointer;
+      display: none;
+    }
+
+    .toast-popup.active {
+      display: block;
+    }
+
+    .toast-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+
+    .toast-body {
+      font-size: 13px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lightbox-modal,
+    .call-modal,
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(10, 12, 22, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lightbox-modal {
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .call-modal {
+      z-index: 140;
+    }
+
+    .overlay-modal {
+      z-index: 130;
+    }
+
+    .lightbox-modal.active,
+    .call-modal.active,
+    .overlay-modal.active {
+      display: flex;
+    }
+
+    .lightbox-bar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lightbox-media-box {
+      max-width: 90vw;
+      max-height: 78dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightbox-media-box img,
+    .lightbox-media-box video {
+      max-width: 90vw;
+      max-height: 78dvh;
+      border-radius: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .profile-bio-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch-btn.active {
+      border-color: var(--text-main);
+      transform: scale(1.1);
+    }
+
+    .story-viewer-card {
+      width: 100%;
+      max-width: 420px;
+      height: 82dvh;
+      max-height: 700px;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #ffffff;
+      background: #5b5ce6;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .story-viewer-top {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+      z-index: 2;
+    }
+
+    .story-progress-bars {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .story-seg {
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .story-seg.done {
+      background: #ffffff;
+    }
+
+    .story-viewer-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .story-viewer-body img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .story-text-content {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .story-caption-bar {
+      margin-top: 10px;
+      background: rgba(0, 0, 0, 0.52);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .story-nav-zones {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      z-index: 1;
+    }
+
+    .story-viewer-bottom {
+      padding: 12px 14px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.65) 0%, transparent 100%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .call-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .call-card.video-mode {
+      max-width: 820px;
+      width: 94vw;
+      padding: 18px;
+    }
+
+    .call-videos {
+      width: 100%;
+      display: none;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #090b14;
+      aspect-ratio: 16 / 9;
+      min-height: 300px;
+      max-height: 62dvh;
+    }
+
+    .call-videos.active {
+      display: block;
+    }
+
+    #remoteVideo {
+      width: 100%;
+      height: 100%;
+      max-height: 62dvh;
+      border-radius: 16px;
+      background: #090b14;
+      object-fit: cover;
+      display: block;
+    }
+
+    #localVideo {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 170px;
+      height: 112px;
+      border-radius: 12px;
+      background: #14182b;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .call-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .back-mobile {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .app-shell.active {
+        grid-template-columns: 1fr;
+      }
+
+      .app-shell.pane-open .sidebar {
+        display: none;
+      }
+
+      .app-shell:not(.pane-open) .main-pane {
+        display: none;
+      }
+
+      .back-mobile {
+        display: inline-block;
+      }
+
+      #localVideo {
+        width: 112px;
+        height: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="bootScreen" class="boot-screen">
+    <div class="brand-badge">F</div>
+    <div>Riconnessione automatica al tuo account Filo...</div>
+  </div>
+
+  <div id="toastPopup" class="toast-popup">
+    <div id="toastTitle" class="toast-title">Nuovo messaggio</div>
+    <div id="toastBody" class="toast-body"></div>
+  </div>
+
+  <div id="lightboxModal" class="lightbox-modal">
+    <div class="lightbox-bar">
+      <a id="lightboxDownloadLink" class="icon-btn active" download="filo-media">⬇ Scarica</a>
+      <button id="lightboxCloseBtn" class="icon-btn" type="button">✕ Chiudi</button>
+    </div>
+    <div id="lightboxMediaBox" class="lightbox-media-box"></div>
+  </div>
+
+  <!-- Modal Scheda Profilo Contatto -->
+  <div id="contactProfileModal" class="overlay-modal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;">Profilo contatto</strong>
+        <button id="closeContactProfileBtn" class="icon-btn" type="button">✕ Chiudi</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:6px 0;">
+        <div id="cpAvatar" class="avatar" style="width:88px;height:88px;font-size:38px;cursor:pointer;" title="Clicca per ingrandire">🙂</div>
+        <div id="cpDisplayName" style="font-size:19px;font-weight:700;">Contatto</div>
+        <div id="cpHandle" style="font-size:13px;color:var(--text-muted);">@contatto</div>
+        <div id="cpPresence" style="font-size:12px;"></div>
+      </div>
+
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:5px;">
+          Descrizione / Bio
+        </div>
+        <div id="cpBio" class="profile-bio-box">Nessuna descrizione</div>
+      </div>
+
+      <div id="cpStatusSection" style="display:none;">
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
+          Stati attivi (24h)
+        </div>
+        <button id="cpViewStatusBtn" class="btn btn-secondary" type="button" style="width:100%;">
+          ⭕ Guarda gli stati di questo contatto
+        </button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+        <button id="cpAudioCallBtn" class="btn btn-secondary" type="button">📞 Chiama</button>
+        <button id="cpVideoCallBtn" class="btn btn-secondary" type="button">📹 Video</button>
+        <button id="cpRemoveContactBtn" class="btn btn-danger" type="button">Rimuovi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crea Stato 24h -->
+  <div id="createStatusModal" class="overlay-modal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;">Nuovo stato (dura 24 ore)</strong>
+        <button id="closeCreateStatusBtn" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="tabs" style="margin-bottom:0;">
+        <button id="stTabText" class="tab-btn active" type="button">Testo</button>
+        <button id="stTabImage" class="tab-btn" type="button">Foto</button>
+      </div>
+
+      <div id="stTextBox">
+        <div class="field" style="margin-bottom:10px;">
+          <label for="statusTextInput">Cosa vuoi condividere?</label>
+          <textarea id="statusTextInput" rows="3" maxlength="300" placeholder="Scrivi un aggiornamento di stato..."></textarea>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Colore sfondo</label>
+          <div id="statusSwatches" class="color-swatches">
+            <button type="button" class="swatch-btn active" data-color="#5b5ce6" style="background:#5b5ce6;"></button>
+            <button type="button" class="swatch-btn" data-color="#059669" style="background:#059669;"></button>
+            <button type="button" class="swatch-btn" data-color="#e11d48" style="background:#e11d48;"></button>
+            <button type="button" class="swatch-btn" data-color="#d97706" style="background:#d97706;"></button>
+            <button type="button" class="swatch-btn" data-color="#0284c7" style="background:#0284c7;"></button>
+            <button type="button" class="swatch-btn" data-color="#1e223b" style="background:#1e223b;"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="stImageBox" style="display:none;">
+        <input id="statusImageFile" type="file" accept="image/*" style="display:none;" />
+        <button id="pickStatusImgBtn" class="btn btn-secondary" type="button" style="width:100%;margin-bottom:10px;">
+          📷 Scegli foto dal dispositivo
+        </button>
+        <div id="statusImgPreviewWrap" style="display:none;margin-bottom:10px;text-align:center;">
+          <img id="statusImgPreview" alt="Anteprima stato" style="max-width:100%;max-height:200px;border-radius:10px;" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="statusCaptionInput">Didascalia (opzionale)</label>
+          <input id="statusCaptionInput" type="text" maxlength="200" placeholder="Aggiungi una descrizione..." />
+        </div>
+      </div>
+
+      <button id="publishStatusBtn" class="btn btn-primary" type="button">Pubblica stato 24h</button>
+    </div>
+  </div>
+
+  <!-- Modal Visualizzatore Stato 24h -->
+  <div id="storyViewerModal" class="overlay-modal">
+    <div id="storyViewerCard" class="story-viewer-card">
+      <div class="story-viewer-top">
+        <div id="storyProgressBars" class="story-progress-bars"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <div id="svAvatar" class="avatar" style="width:34px;height:34px;font-size:16px;">🙂</div>
+            <div style="min-width:0;">
+              <div id="svUserName" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Utente</div>
+              <div id="svTime" style="font-size:11px;opacity:0.85;">Ora</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="svAddAnotherBtn" class="icon-btn" type="button" style="display:none;">+ Nuovo</button>
+            <button id="svDeleteBtn" class="icon-btn" type="button" style="display:none;color:#fb7185;">🗑</button>
+            <button id="svCloseBtn" class="icon-btn" type="button">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="storyViewerBody" class="story-viewer-body">
+        <div class="story-nav-zones">
+          <div id="svPrevZone" title="Precedente"></div>
+          <div id="svNextZone" title="Successivo"></div>
+        </div>
+        <div id="svContentContainer" style="z-index:2;max-width:100%;"></div>
+      </div>
+
+      <div class="story-viewer-bottom">
+        <div id="svViewsInfo" style="display:none;font-size:12px;"></div>
+        <form id="svReplyForm" style="display:none;gap:6px;">
+          <input
+            id="svReplyInput"
+            type="text"
+            placeholder="Rispondi a questo stato..."
+            style="flex:1;border:none;border-radius:9px;padding:9px 11px;font-size:13px;outline:none;"
+          />
+          <button class="icon-btn active" type="submit">Invia</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Chiamata in arrivo -->
+  <div id="incomingCallModal" class="call-modal">
+    <div class="call-card">
+      <div id="incomingCallAvatar" class="avatar" style="width:68px;height:68px;font-size:32px;">🙂</div>
+      <div>
+        <div id="incomingCallTitle" style="font-size:18px;font-weight:700;">Chiamata in arrivo</div>
+        <div id="incomingCallSub" style="font-size:13px;color:var(--text-muted);margin-top:4px;">Chiamata audio</div>
+      </div>
+      <div class="call-controls">
+        <button id="acceptCallBtn" class="btn btn-success" type="button">Rispondi</button>
+        <button id="rejectCallBtn" class="btn btn-danger" type="button">Rifiuta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Chiamata attiva -->
+  <div id="callModal" class="call-modal">
+    <div id="activeCallCard" class="call-card">
+      <div id="activeCallHeader" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div id="activeCallAvatar" class="avatar" style="width:64px;height:64px;font-size:30px;">🙂</div>
+        <div id="activeCallName" style="font-size:18px;font-weight:700;">Contatto</div>
+        <div id="activeCallStatus" style="font-size:13px;color:var(--text-muted);">In chiamata...</div>
+      </div>
+
+      <div id="callVideosBox" class="call-videos">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="localVideo" autoplay playsinline muted></video>
+      </div>
+      <audio id="remoteAudio" autoplay></audio>
+
+      <div class="call-controls">
+        <button id="toggleMuteBtn" class="btn btn-secondary" type="button">🎤 Muto</button>
+        <button id="toggleCamBtn" class="btn btn-secondary" type="button" style="display:none;">📷 Camera</button>
+        <button id="hangupCallBtn" class="btn btn-danger" type="button">Aggancia</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-brand-left">
+          <div class="brand-badge">F</div>
+          <div>
+            <h2>Filo</h2>
+            <div style="font-size:12px;color:var(--text-muted);">Messaggistica privata</div>
+          </div>
+        </div>
+        <button class="icon-btn active install-app-btn" type="button">Scarica app</button>
+      </div>
+      <p class="auth-sub">Una volta effettuato l'accesso resti collegato automaticamente su questo dispositivo.</p>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" type="button">Accedi</button>
+        <button id="tabRegister" class="tab-btn" type="button">Registrati</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field">
+          <label for="authUsername">Nome utente (senza spazi)</label>
+          <input id="authUsername" type="text" placeholder="es. michele_99" required />
+        </div>
+        <div id="displayNameField" class="field" style="display:none;">
+          <label for="authDisplayName">Nome visualizzato (opzionale)</label>
+          <input id="authDisplayName" type="text" placeholder="es. Michele" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" placeholder="Almeno 4 caratteri" required />
+        </div>
+        <button id="authSubmit" class="btn btn-primary" type="submit">Accedi</button>
+        <div id="authFeedback" class="msg-feedback"></div>
+      </form>
+    </div>
+  </section>
+
+  <main id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <div class="top-bar">
+        <div class="me-summary">
+          <div class="avatar-wrap">
+            <div id="myAvatar" class="avatar">🙂</div>
+            <span class="online-dot" title="Online"></span>
+          </div>
+          <div class="me-texts">
+            <div id="myDisplayName" class="me-name">Utente</div>
+            <div id="myHandle" class="me-handle">@utente · <span class="online-label">Online</span></div>
+          </div>
+        </div>
+        <div class="icon-actions">
+          <button class="icon-btn active install-app-btn" type="button" title="Scarica o installa Filo">Scarica app</button>
+          <button id="btnChatsTab" class="icon-btn active" type="button">Chat</button>
+          <button id="btnCallsTab" class="icon-btn" type="button">Chiamate</button>
+          <button id="btnSettingsTab" class="icon-btn" type="button">Impostazioni</button>
+        </div>
+      </div>
+
+      <div id="notifBanner" class="notif-banner">
+        <span>🔔 Attiva le notifiche per messaggi e chiamate</span>
+        <button id="enableNotifBtn" class="icon-btn active" type="button">Attiva</button>
+      </div>
+
+      <div class="stories-bar">
+        <div class="stories-bar-header">
+          <span>Stati 24h</span>
+          <button id="newStatusQuickBtn" class="icon-btn" type="button" style="padding:3px 8px;font-size:11px;">+ Nuovo stato</button>
+        </div>
+        <div id="storiesStrip" class="stories-strip"></div>
+      </div>
+
+      <div class="search-box">
+        <input id="filterChatsInput" type="text" placeholder="Filtra chat o cerca nome utente..." />
+      </div>
+
+      <div style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;gap:8px;">
+        <input
+          id="addContactInput"
+          type="text"
+          placeholder="Aggiungi contatto con @username esatto"
+          style="flex:1;border:1px solid var(--border);background:var(--input-bg);color:var(--text-main);border-radius:9px;padding:8px 10px;font-size:13px;outline:none;"
+        />
+        <button id="addContactBtn" class="icon-btn active" type="button">+</button>
+      </div>
+
+      <div id="chatList" class="chat-list"></div>
+    </aside>
+
+    <section class="main-pane">
+      <div id="emptyPane" class="empty-pane">
+        <h3 style="color:var(--text-main);margin-bottom:8px;">Filo Web</h3>
+        <p>Seleziona una conversazione a sinistra, apri la scheda <strong>Chiamate</strong>, oppure pubblica uno <strong>Stato 24h</strong>.</p>
+      </div>
+
+      <div id="chatView" class="chat-view">
+        <div class="top-bar">
+          <div class="me-summary">
+            <button id="backToChatsBtn" class="icon-btn back-mobile" type="button">←</button>
+            <div id="openPartnerProfileTrigger" class="me-summary clickable-header" title="Vedi profilo e descrizione">
+              <div class="avatar-wrap">
+                <div id="partnerAvatar" class="avatar">🙂</div>
+                <span id="partnerOnlineDot" class="online-dot" style="display:none;"></span>
+              </div>
+              <div class="me-texts">
+                <div id="partnerName" class="me-name">Contatto</div>
+                <div id="partnerSub" class="me-handle">@contatto</div>
+              </div>
+            </div>
+          </div>
+          <div class="icon-actions">
+            <button id="toggleWallpaperBtn" class="icon-btn" type="button" title="Cambia sfondo chat">🎨 Sfondo</button>
+            <button id="viewProfileHeaderBtn" class="icon-btn" type="button" title="Vedi profilo">Profilo</button>
+            <button id="startAudioCallBtn" class="icon-btn" type="button" title="Chiamata vocale">📞</button>
+            <button id="startVideoCallBtn" class="icon-btn" type="button" title="Videochiamata">📹</button>
+            <button id="toggleChatSettingsBtn" class="icon-btn" type="button">Chat</button>
+          </div>
+        </div>
+
+        <div id="wallpaperBar" class="wallpaper-bar">
+          <div class="inline-row">
+            <span style="font-size:12px;font-weight:700;color:var(--text-muted);">Sfondo chat:</span>
+            <button type="button" class="wallpaper-preset" data-wp="default" style="background:var(--bg-app);" title="Predefinito"></button>
+            <button type="button" class="wallpaper-preset" data-wp="soft-indigo" style="background:linear-gradient(135deg,#e0e7ff 0%,#f3e8ff 100%);" title="Indaco tenue"></button>
+            <button type="button" class="wallpaper-preset" data-wp="mint-breeze" style="background:linear-gradient(135deg,#d1fae5 0%,#e0f2fe 100%);" title="Menta e cielo"></button>
+            <button type="button" class="wallpaper-preset" data-wp="warm-peach" style="background:linear-gradient(135deg,#ffedd5 0%,#fce7f3 100%);" title="Pesca caldo"></button>
+            <button type="button" class="wallpaper-preset" data-wp="midnight" style="background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);" title="Notte profonda"></button>
+          </div>
+          <div class="inline-row">
+            <input id="wallpaperImageInput" type="file" accept="image/*" style="display:none;" />
+            <button id="pickWallpaperImgBtn" class="icon-btn" type="button">🖼 Foto sfondo</button>
+            <button id="resetWallpaperBtn" class="icon-btn" type="button">Ripristina</button>
+          </div>
+        </div>
+
+        <div id="chatSettingsDrawer" class="chat-settings-drawer">
+          <div style="font-size:12px;color:var(--text-muted);">
+            Opzioni chat con <strong id="drawerPartnerHandle" style="color:var(--text-main);">@contatto</strong>
+          </div>
+          <div class="inline-row">
+            <button id="drawerViewProfileBtn" class="icon-btn" type="button">Vedi profilo</button>
+            <button id="openGlobalSettingsFromChatBtn" class="icon-btn" type="button">Impostazioni app</button>
+            <button id="clearChatBtn" class="icon-btn" type="button">Svuota chat</button>
+            <button id="removeContactBtn" class="icon-btn" style="color:var(--danger);border-color:var(--danger);" type="button">Rimuovi contatto</button>
+          </div>
+        </div>
+
+        <div id="messagesArea" class="messages-area"></div>
+
+        <div id="editBanner" class="edit-banner">
+          <div class="reply-banner-info">
+            <div class="reply-banner-title" style="color:#059669;">Modifica messaggio</div>
+            <div id="editBannerSnippet" class="reply-banner-snippet"></div>
+          </div>
+          <button id="cancelEditBtn" class="icon-btn" type="button" title="Annulla modifica">✕</button>
+        </div>
+
+        <div id="replyBanner" class="reply-banner">
+          <div class="reply-banner-info">
+            <div id="replyBannerTitle" class="reply-banner-title">Risposta a</div>
+            <div id="replyBannerSnippet" class="reply-banner-snippet"></div>
+          </div>
+          <button id="cancelReplyBtn" class="icon-btn" type="button" title="Annulla risposta">✕</button>
+        </div>
+
+        <form id="messageForm" class="composer">
+          <input id="mediaFileInput" type="file" accept="image/*,video/*" style="display:none;" />
+          <button id="attachMediaBtn" class="rec-btn" type="button" title="Invia foto o video">📎</button>
+          <button id="recordVoiceBtn" class="rec-btn" type="button" title="Registra messaggio vocale">🎤</button>
+          <input id="messageInput" type="text" placeholder="Scrivi un messaggio..." autocomplete="off" />
+          <button id="sendOrSaveBtn" class="icon-btn active" type="submit" style="padding:10px 15px;">Invia</button>
+        </form>
+      </div>
+
+      <div id="callsView" class="calls-view">
+        <div class="top-bar">
+          <div class="me-summary">
+            <button id="backFromCallsBtn" class="icon-btn back-mobile" type="button">←</button>
+            <div class="me-name">Registro chiamate</div>
+          </div>
+          <button id="clearCallLogsBtn" class="icon-btn" type="button">Svuota registro</button>
+        </div>
+        <div id="callsListContainer" class="calls-content"></div>
+      </div>
+
+      <div id="settingsView" class="settings-view">
+        <div class="top-bar">
+          <div class="me-summary">
+            <button id="backFromSettingsBtn" class="icon-btn back-mobile" type="button">←</button>
+            <div class="me-name">Impostazioni</div>
+          </div>
+          <button id="logoutBtn" class="icon-btn" type="button">Esci</button>
+        </div>
+
+        <div class="settings-content">
+          <div class="settings-section">
+            <h3>App e Installazione</h3>
+            <div class="switch-row">
+              <div>
+                <strong>Scarica / Installa Filo</strong>
+                <small id="installAppHint">Aggiungi Filo alla schermata Home o al desktop per aprirlo come app</small>
+              </div>
+              <button class="btn btn-primary install-app-btn" type="button" style="width:auto;">Scarica app</button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3>Notifiche e Avvisi</h3>
+            <div class="switch-row">
+              <div>
+                <strong>Notifiche desktop / telefono</strong>
+                <small id="notifStatusText">Ricevi avvisi per messaggi e chiamate in arrivo</small>
+              </div>
+              <button id="settingsNotifBtn" class="btn btn-secondary" type="button">Attiva notifiche</button>
+            </div>
+            <div class="switch-row">
+              <div>
+                <strong>Suono messaggi e chiamate</strong>
+                <small>Riproduci un avviso sonoro per nuovi messaggi e chiamate in arrivo</small>
+              </div>
+              <input id="soundNotifCheckbox" type="checkbox" style="width:18px;height:18px;" />
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3>Profilo e Immagine Profilo</h3>
+            <form id="profileForm">
+              <div class="field">
+                <label>Foto profilo</label>
+                <div class="inline-row">
+                  <div id="profPhotoPreview" class="avatar" style="width:52px;height:52px;font-size:24px;">🙂</div>
+                  <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
+                  <button id="chooseAvatarPhotoBtn" class="btn btn-secondary" type="button">Carica foto</button>
+                  <button id="removeAvatarPhotoBtn" class="btn btn-secondary" type="button">Usa emoji</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="profUsername">Nome utente univoco</label>
+                <input id="profUsername" type="text" required />
+              </div>
+              <div class="field">
+                <label for="profDisplayName">Nome visualizzato</label>
+                <input id="profDisplayName" type="text" required />
+              </div>
+              <div class="field">
+                <label for="profAvatar">Avatar emoji (se non usi una foto)</label>
+                <input id="profAvatar" type="text" maxlength="8" />
+              </div>
+              <div class="field">
+                <label for="profBio">Descrizione / Bio (visibile ai tuoi contatti)</label>
+                <textarea id="profBio" rows="3"></textarea>
+              </div>
+              <button class="btn btn-primary" type="submit">Salva profilo</button>
+              <div id="profileFeedback" class="msg-feedback"></div>
+            </form>
+          </div>
+
+          <div class="settings-section">
+            <h3>Chat e Aspetto</h3>
+            <div class="switch-row">
+              <div>
+                <strong>Tema interfaccia</strong>
+                <small>Chiaro bianco & blu-violetto (predefinito) oppure Scuro</small>
+              </div>
+              <select id="themeSelect" style="width:auto;padding:8px 10px;">
+                <option value="light">Chiaro (Bianco / Blu-Violetto)</option>
+                <option value="dark">Scuro</option>
+              </select>
+            </div>
+            <div class="switch-row">
+              <div>
+                <strong>Invia con Invio</strong>
+                <small>Premi Invio per mandare subito il messaggio</small>
+              </div>
+              <input id="enterToSendCheckbox" type="checkbox" style="width:18px;height:18px;" />
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3>Sicurezza e Account</h3>
+            <form id="passwordForm">
+              <div class="field">
+                <label for="currentPassword">Password attuale</label>
+                <input id="currentPassword" type="password" required />
+              </div>
+              <div class="field">
+                <label for="newPassword">Nuova password</label>
+                <input id="newPassword" type="password" required />
+              </div>
+              <button class="btn btn-secondary" type="submit">Aggiorna password</button>
+              <div id="passwordFeedback" class="msg-feedback"></div>
+            </form>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+            <div class="inline-row" style="justify-content:space-between;">
+              <div>
+                <strong style="color:var(--danger);">Elimina account</strong>
+                <div style="font-size:12px;color:var(--text-muted);">Cancella definitivamente account, contatti e messaggi</div>
+              </div>
+              <button id="deleteAccountBtn" class="btn btn-danger" type="button">Elimina</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN_KEY = "filo_token";
+    const SOUND_KEY = "filo_sound_enabled";
+    const WALLPAPER_KEY = "filo_chat_wallpaper";
+    const QUICK_REACTIONS = ["👍", "❤️", "😂", "🔥"];
+    const WALLPAPER_PRESETS = {
+      default: { background: "", backgroundImage: "" },
+      "soft-indigo": { background: "linear-gradient(135deg,#e0e7ff 0%,#f3e8ff 100%)", backgroundImage: "" },
+      "mint-breeze": { background: "linear-gradient(135deg,#d1fae5 0%,#e0f2fe 100%)", backgroundImage: "" },
+      "warm-peach": { background: "linear-gradient(135deg,#ffedd5 0%,#fce7f3 100%)", backgroundImage: "" },
+      midnight: { background: "linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%)", backgroundImage: "" },
+    };
+    const RTC_CONFIG = {
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    };
+
+    let mode = "login";
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+    let soundEnabled = localStorage.getItem(SOUND_KEY) !== "0";
+    let activeWallpaper = localStorage.getItem(WALLPAPER_KEY) || "default";
+    let me = null;
+    let draftAvatarPhoto = "";
+    let chats = [];
+    let callLogs = [];
+    let knownLastMsgByPartner = {};
+    let chatsBootstrapped = false;
+    let activePartnerId = null;
+    let activePartnerData = null;
+    let selectedReplyMsg = null;
+    let editingMsg = null;
+    let openPickerMsgId = null;
+    let lastMessagesSignature = "";
+    let pollTimer = null;
+    let lastTypingSentAt = 0;
+    let toastTimer = null;
+    let toastPartnerId = null;
+
+    let myStatuses = [];
+    let contactStatusGroups = [];
+    let statusCreateMode = "text";
+    let selectedStatusColor = "#5b5ce6";
+    let draftStatusImage = "";
+    let activeStoryUser = null;
+    let activeStoryList = [];
+    let activeStoryIndex = 0;
+    let viewedProfileData = null;
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordStartedAt = 0;
+    let recordTickTimer = null;
+
+    let pc = null;
+    let localStream = null;
+    let pendingIncomingCall = null;
+    let currentCallId = null;
+    let currentCallPeer = null;
+    let currentCallWithVideo = false;
+    let isMuted = false;
+    let isCamOff = false;
+    let callTimerInterval = null;
+    let callConnectedAt = 0;
+    let pendingIceCandidates = [];
+
+    let deferredInstallPrompt = null;
+
+    const el = (id) => document.getElementById(id);
+
+    function applyChatWallpaper() {
+      const area = el("messagesArea");
+      if (!area) return;
+
+      document.querySelectorAll(".wallpaper-preset").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-wp") === activeWallpaper);
+      });
+
+      if (activeWallpaper.startsWith("data:image/")) {
+        area.style.background = "";
+        area.style.backgroundImage = `url("${activeWallpaper}")`;
+        area.style.backgroundSize = "cover";
+        area.style.backgroundPosition = "center";
+        return;
+      }
+
+      const preset = WALLPAPER_PRESETS[activeWallpaper] || WALLPAPER_PRESETS.default;
+      area.style.backgroundImage = preset.backgroundImage || "";
+      area.style.background = preset.background || "";
+    }
+
+    function setChatWallpaper(val) {
+      activeWallpaper = val || "default";
+      localStorage.setItem(WALLPAPER_KEY, activeWallpaper);
+      applyChatWallpaper();
+    }
+
+    function isStandaloneApp() {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function updateInstallButtons() {
+      const hidden = isStandaloneApp();
+      document.querySelectorAll(".install-app-btn").forEach((btn) => {
+        btn.style.display = hidden ? "none" : "";
+        btn.textContent = deferredInstallPrompt ? "⬇ Scarica app" : "Scarica app";
+      });
+      const hint = el("installAppHint");
+      if (hint) {
+        hint.textContent = deferredInstallPrompt
+          ? "Pronta per l'installazione: premi 'Scarica app' per aggiungerla al dispositivo"
+          : "Aggiungi Filo alla schermata Home o al desktop per aprirlo come app";
+      }
+    }
+
+    async function triggerAppDownload() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        updateInstallButtons();
+        if (choice && choice.outcome === "accepted") {
+          showToast(null, "Filo", "Download e installazione avviati!");
+        }
+        return;
+      }
+
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      if (isIOS) {
+        alert("Per scaricare Filo su iPhone/iPad: tocca il pulsante Condividi (□↑) in Safari e poi 'Aggiungi a schermata Home'.");
+      } else if (isAndroid) {
+        alert("Per scaricare Filo su Android: apri il menu del browser (⋮) e tocca 'Installa app' o 'Aggiungi a schermata Home'.");
+      } else {
+        alert("Per scaricare Filo sul computer: apri il menu del browser (⋮) e seleziona 'Installa Filo' o 'Salva e condividi -> Installa pagina come app'.");
+      }
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      updateInstallButtons();
+    });
+
+    document.querySelectorAll(".install-app-btn").forEach((btn) => {
+      btn.addEventListener("click", triggerAppDownload);
+    });
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
+    }
+
+    function setFeedback(targetId, text, isOk = false) {
+      const box = el(targetId);
+      box.textContent = text || "";
+      box.className = isOk ? "msg-feedback ok" : "msg-feedback";
+    }
+
+    function renderAvatarNode(targetEl, userObj) {
+      targetEl.innerHTML = "";
+      const photo = userObj && typeof userObj.avatar_photo === "string" ? userObj.avatar_photo.trim() : "";
+      if (photo && photo.startsWith("data:image/")) {
+        const img = document.createElement("img");
+        img.src = photo;
+        img.alt = "Foto profilo";
+        targetEl.appendChild(img);
+        return;
+      }
+      targetEl.textContent = (userObj && userObj.avatar) || "🙂";
+    }
+
+    function compressImageFile(file, maxSize = 256, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Impossibile leggere il file"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Immagine non valida"));
+          img.onload = () => {
+            let w = img.width || maxSize;
+            let h = img.height || maxSize;
+            if (w > h) {
+              if (w > maxSize) {
+                h = Math.round((h * maxSize) / w);
+                w = maxSize;
+              }
+            } else {
+              if (h > maxSize) {
+                w = Math.round((w * maxSize) / h);
+                h = maxSize;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, w);
+            canvas.height = Math.max(1, h);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatLastSeen(userObj) {
+      if (!userObj) return "";
+      if (userObj.is_online) {
+        return `<span class="online-label">Online</span>`;
+      }
+      if (!userObj.last_seen_at) return "Offline";
+      const d = new Date(userObj.last_seen_at);
+      if (Number.isNaN(d.getTime())) return "Offline";
+      const now = new Date();
+      const sameDay =
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+      const timeStr = d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      if (sameDay) {
+        return `ultimo accesso oggi alle ${timeStr}`;
+      }
+      const dateStr = d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" });
+      return `ultimo accesso ${dateStr} alle ${timeStr}`;
+    }
+
+    function openLightbox(mediaUrl, mediaType, downloadName) {
+      const box = el("lightboxMediaBox");
+      box.innerHTML = "";
+      if (mediaType === "video") {
+        const vid = document.createElement("video");
+        vid.src = mediaUrl;
+        vid.controls = true;
+        vid.autoplay = true;
+        vid.playsInline = true;
+        box.appendChild(vid);
+      } else {
+        const img = document.createElement("img");
+        img.src = mediaUrl;
+        img.alt = "Anteprima";
+        box.appendChild(img);
+      }
+      const link = el("lightboxDownloadLink");
+      link.href = mediaUrl;
+      link.download = downloadName || "filo-media";
+      el("lightboxModal").classList.add("active");
+    }
+
+    function closeLightbox() {
+      el("lightboxModal").classList.remove("active");
+      el("lightboxMediaBox").innerHTML = "";
+    }
+
+    function playNotificationSound() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.09, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (_) {}
+    }
+
+    function updateNotificationUI() {
+      el("soundNotifCheckbox").checked = soundEnabled;
+      const supported = "Notification" in window;
+      const banner = el("notifBanner");
+      const statusText = el("notifStatusText");
+      const btn = el("settingsNotifBtn");
+
+      if (!supported) {
+        banner.classList.remove("active");
+        statusText.textContent = "Notifiche di sistema non supportate da questo browser";
+        btn.disabled = true;
+        return;
+      }
+
+      if (Notification.permission === "granted") {
+        banner.classList.remove("active");
+        statusText.textContent = "Notifiche attive: riceverai avvisi per messaggi e chiamate in arrivo";
+        btn.textContent = "Attive ✓";
+      } else if (Notification.permission === "denied") {
+        banner.classList.remove("active");
+        statusText.textContent = "Notifiche bloccate dal browser (sbloccale dalle impostazioni del sito)";
+        btn.textContent = "Bloccate";
+      } else {
+        banner.classList.add("active");
+        statusText.textContent = "Premi per consentire gli avvisi per nuovi messaggi e chiamate";
+        btn.textContent = "Attiva notifiche";
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (!("Notification" in window)) return;
+      try {
+        await Notification.requestPermission();
+      } catch (_) {}
+      updateNotificationUI();
+    }
+
+    function showToast(partnerId, title, body) {
+      toastPartnerId = partnerId;
+      el("toastTitle").textContent = title;
+      el("toastBody").textContent = body;
+      const box = el("toastPopup");
+      box.classList.add("active");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove("active");
+      }, 4500);
+    }
+
+    function triggerIncomingCallNotification(fromUser, withVideo) {
+      const callerName = fromUser ? (fromUser.display_name || fromUser.username) : "Contatto";
+      const kind = withVideo ? "Videochiamata in arrivo" : "Chiamata in arrivo";
+      playNotificationSound();
+      showToast(fromUser ? fromUser.id : null, `📞 ${callerName}`, kind);
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const n = new Notification(`Filo · ${kind}`, {
+            body: `${callerName} ti sta chiamando su Filo`,
+            tag: "filo-incoming-call",
+          });
+          n.onclick = () => {
+            window.focus();
+            n.close();
+          };
+        } catch (_) {}
+      }
+    }
+
+    function triggerIncomingNotification(chatItem) {
+      const senderName = chatItem.display_name || chatItem.username;
+      const preview = chatItem.last_message || "Nuovo messaggio";
+
+      playNotificationSound();
+
+      const isCurrentOpen =
+        document.visibilityState === "visible" &&
+        activePartnerId === chatItem.id &&
+        el("chatView").classList.contains("active");
+
+      if (!isCurrentOpen) {
+        showToast(chatItem.id, `${chatItem.avatar || "💬"} ${senderName}`, preview);
+      }
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        if (document.visibilityState !== "visible" || activePartnerId !== chatItem.id) {
+          try {
+            const n = new Notification(`Filo · ${senderName}`, {
+              body: preview,
+              tag: `filo-chat-${chatItem.id}`,
+            });
+            n.onclick = () => {
+              window.focus();
+              openChat(chatItem.id);
+              n.close();
+            };
+          } catch (_) {}
+        }
+      }
+    }
+
+    async function api(path, options = {}) {
+      const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      const res = await fetch(path, { ...options, headers });
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {}
+      if (!res.ok) {
+        const err = new Error(data.detail || `Errore ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function formatTime(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatDateTimeShort(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleString("it-IT", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function formatRelativeStatusTime(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      const diffMin = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
+      if (diffMin < 1) return "Adesso";
+      if (diffMin < 60) return `${diffMin} min fa`;
+      const diffH = Math.floor(diffMin / 60);
+      return `${diffH} h fa`;
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.round(sec || 0));
+      const mins = Math.floor(s / 60);
+      const rem = String(s % 60).padStart(2, "0");
+      return `${mins}:${rem}`;
+    }
+
+    /* ==================== REGISTRO CHIAMATE ==================== */
+    function renderCallLogs() {
+      const container = el("callsListContainer");
+      if (!container) return;
+      container.innerHTML = "";
+
+      if (!callLogs.length) {
+        container.innerHTML = `<div class="settings-section" style="text-align:center;color:var(--text-muted);">Nessuna chiamata registrata finora.</div>`;
+        return;
+      }
+
+      for (const item of callLogs) {
+        const peer = item.peer || {};
+        const card = document.createElement("div");
+        card.className = "call-log-card";
+
+        const left = document.createElement("div");
+        left.className = "me-summary";
+        left.style.flex = "1";
+        left.style.minWidth = "0";
+
+        const av = document.createElement("div");
+        av.className = "avatar";
+        renderAvatarNode(av, peer);
+        left.appendChild(av);
+
+        const dirLabel = item.outgoing ? "↗ In uscita" : "↙ In entrata";
+        const kindLabel = item.with_video ? "📹 Video" : "📞 Audio";
+        let outcomeLabel = "Persa";
+        if (item.status === "completed") {
+          outcomeLabel = item.duration_sec > 0 ? `Completata (${formatDuration(item.duration_sec)})` : "Completata";
+        } else if (item.status === "rejected") {
+          outcomeLabel = "Rifiutata";
+        } else if (item.status === "cancelled") {
+          outcomeLabel = "Annullata";
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "call-log-meta";
+        meta.innerHTML = `
+          <div class="call-log-title">${peer.display_name || peer.username || "Contatto"} <span style="color:var(--text-muted);font-weight:400;font-size:12px;">@${peer.username || ""}</span></div>
+          <div class="call-log-sub">${kindLabel} · ${dirLabel} · ${outcomeLabel} · ${formatDateTimeShort(item.created_at)}</div>
+        `;
+        left.appendChild(meta);
+
+        const actions = document.createElement("div");
+        actions.className = "inline-row";
+
+        const callBackBtn = document.createElement("button");
+        callBackBtn.type = "button";
+        callBackBtn.className = "icon-btn active";
+        callBackBtn.textContent = item.with_video ? "📹 Richiama" : "📞 Richiama";
+        callBackBtn.addEventListener("click", () => startOutgoingCall(Boolean(item.with_video), peer));
+
+        actions.appendChild(callBackBtn);
+        card.appendChild(left);
+        card.appendChild(actions);
+        container.appendChild(card);
+      }
+    }
+
+    async function loadCallLogs() {
+      if (!token) return;
+      try {
+        const data = await api("/api/calls");
+        callLogs = data.calls || [];
+        renderCallLogs();
+      } catch (_) {}
+    }
+
+    /* ==================== PROFILO CONTATTO ==================== */
+    async function openContactProfile(userId) {
+      if (!userId) return;
+      try {
+        const res = await api(`/api/users/${userId}`);
+        viewedProfileData = res;
+        const u = res.user;
+        renderAvatarNode(el("cpAvatar"), u);
+        el("cpDisplayName").textContent = u.display_name || u.username;
+        el("cpHandle").textContent = `@${u.username}`;
+        el("cpPresence").innerHTML = formatLastSeen(u);
+        el("cpBio").textContent = (u.bio || "").trim() || "Nessuna descrizione inserita.";
+
+        const hasSt = Array.isArray(res.statuses) && res.statuses.length > 0;
+        el("cpStatusSection").style.display = hasSt ? "block" : "none";
+        el("cpViewStatusBtn").textContent = hasSt
+          ? `⭕ Guarda gli stati di ${u.display_name || u.username} (${res.statuses.length})`
+          : "Nessuno stato attivo";
+
+        el("cpRemoveContactBtn").style.display = res.is_contact ? "inline-block" : "none";
+        el("contactProfileModal").classList.add("active");
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function closeContactProfile() {
+      el("contactProfileModal").classList.remove("active");
+    }
+
+    /* ==================== STATI 24H ==================== */
+    function renderStoriesStrip() {
+      const strip = el("storiesStrip");
+      strip.innerHTML = "";
+
+      const myPill = document.createElement("button");
+      myPill.type = "button";
+      myPill.className = "story-pill";
+      const myRing = document.createElement("div");
+      myRing.className = "story-ring" + (myStatuses.length > 0 ? " unseen" : "");
+      const myAv = document.createElement("div");
+      myAv.className = "avatar";
+      if (me) renderAvatarNode(myAv, me);
+      myRing.appendChild(myAv);
+
+      const plus = document.createElement("span");
+      plus.className = "story-plus-badge";
+      plus.textContent = "+";
+      myRing.appendChild(plus);
+
+      const myLbl = document.createElement("span");
+      myLbl.className = "story-pill-name";
+      myLbl.textContent = myStatuses.length > 0 ? `Il mio (${myStatuses.length})` : "Il mio stato";
+
+      myPill.appendChild(myRing);
+      myPill.appendChild(myLbl);
+      myPill.addEventListener("click", () => {
+        if (myStatuses.length > 0 && me) {
+          openStoryViewer(me, myStatuses, 0);
+        } else {
+          openCreateStatusModal();
+        }
+      });
+      strip.appendChild(myPill);
+
+      for (const grp of contactStatusGroups) {
+        const u = grp.user;
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "story-pill";
+
+        const ring = document.createElement("div");
+        ring.className = "story-ring " + (grp.has_unseen ? "unseen" : "seen");
+        const av = document.createElement("div");
+        av.className = "avatar";
+        renderAvatarNode(av, u);
+        ring.appendChild(av);
+
+        const lbl = document.createElement("span");
+        lbl.className = "story-pill-name";
+        lbl.textContent = u.display_name || u.username;
+
+        pill.appendChild(ring);
+        pill.appendChild(lbl);
+        pill.addEventListener("click", () => {
+          const firstUnseen = grp.statuses.findIndex((s) => !s.viewed_by_me);
+          openStoryViewer(u, grp.statuses, firstUnseen >= 0 ? firstUnseen : 0);
+        });
+        strip.appendChild(pill);
+      }
+    }
+
+    async function loadStatuses() {
+      if (!token) return;
+      try {
+        const data = await api("/api/statuses");
+        myStatuses = data.my_statuses || [];
+        contactStatusGroups = data.contact_statuses || [];
+        renderStoriesStrip();
+      } catch (_) {}
+    }
+
+    function openCreateStatusModal() {
+      statusCreateMode = "text";
+      draftStatusImage = "";
+      el("stTabText").classList.add("active");
+      el("stTabImage").classList.remove("active");
+      el("stTextBox").style.display = "block";
+      el("stImageBox").style.display = "none";
+      el("statusTextInput").value = "";
+      el("statusCaptionInput").value = "";
+      el("statusImgPreviewWrap").style.display = "none";
+      el("createStatusModal").classList.add("active");
+      el("statusTextInput").focus();
+    }
+
+    function closeCreateStatusModal() {
+      el("createStatusModal").classList.remove("active");
+    }
+
+    async function renderCurrentStorySlide() {
+      if (!activeStoryUser || !activeStoryList.length) {
+        closeStoryViewer();
+        return;
+      }
+      if (activeStoryIndex < 0) activeStoryIndex = 0;
+      if (activeStoryIndex >= activeStoryList.length) {
+        closeStoryViewer();
+        await loadStatuses();
+        return;
+      }
+
+      const st = activeStoryList[activeStoryIndex];
+      const isMine = me && activeStoryUser.id === me.id;
+
+      const bars = el("storyProgressBars");
+      bars.innerHTML = "";
+      activeStoryList.forEach((_, idx) => {
+        const seg = document.createElement("div");
+        seg.className = "story-seg" + (idx <= activeStoryIndex ? " done" : "");
+        bars.appendChild(seg);
+      });
+
+      renderAvatarNode(el("svAvatar"), activeStoryUser);
+      el("svUserName").textContent = isMine ? "Il mio stato" : (activeStoryUser.display_name || activeStoryUser.username);
+      el("svTime").textContent = formatRelativeStatusTime(st.created_at);
+      el("svDeleteBtn").style.display = isMine ? "inline-block" : "none";
+      el("svAddAnotherBtn").style.display = isMine ? "inline-block" : "none";
+
+      const card = el("storyViewerCard");
+      const container = el("svContentContainer");
+      container.innerHTML = "";
+
+      if (st.status_type === "image" && st.media_data) {
+        card.style.background = "#0f111c";
+        const img = document.createElement("img");
+        img.src = st.media_data;
+        img.alt = "Stato";
+        img.style.maxHeight = "56dvh";
+        container.appendChild(img);
+        if (st.content) {
+          const cap = document.createElement("div");
+          cap.className = "story-caption-bar";
+          cap.textContent = st.content;
+          container.appendChild(cap);
+        }
+      } else {
+        card.style.background = st.bg_color || "#5b5ce6";
+        const txt = document.createElement("div");
+        txt.className = "story-text-content";
+        txt.textContent = st.content || "";
+        container.appendChild(txt);
+      }
+
+      if (isMine) {
+        el("svReplyForm").style.display = "none";
+        el("svViewsInfo").style.display = "block";
+        const names = (st.viewers || []).map((v) => v.display_name || v.username).join(", ");
+        el("svViewsInfo").textContent =
+          st.view_count > 0
+            ? `👁 Visto da ${st.view_count}: ${names}`
+            : "👁 Nessuna visualizzazione ancora";
+      } else {
+        el("svViewsInfo").style.display = "none";
+        el("svReplyForm").style.display = "flex";
+        el("svReplyInput").value = "";
+        if (!st.viewed_by_me) {
+          st.viewed_by_me = true;
+          api(`/api/statuses/${st.id}/view`, { method: "POST" }).catch(() => {});
+        }
+      }
+    }
+
+    function openStoryViewer(userObj, statusesArr, startIdx = 0) {
+      if (!statusesArr || !statusesArr.length) return;
+      activeStoryUser = userObj;
+      activeStoryList = statusesArr;
+      activeStoryIndex = startIdx;
+      el("storyViewerModal").classList.add("active");
+      renderCurrentStorySlide();
+    }
+
+    function closeStoryViewer() {
+      el("storyViewerModal").classList.remove("active");
+      activeStoryUser = null;
+      activeStoryList = [];
+      activeStoryIndex = 0;
+    }
+
+    /* ==================== CHIAMATE WEBRTC ==================== */
+    function getActiveCallElapsedSec() {
+      if (!callConnectedAt) return 0;
+      return Math.max(0, Math.floor((Date.now() - callConnectedAt) / 1000));
+    }
+
+    function clearCallTimer() {
+      if (callTimerInterval) {
+        clearInterval(callTimerInterval);
+        callTimerInterval = null;
+      }
+      callConnectedAt = 0;
+    }
+
+    function startCallTimer() {
+      if (callConnectedAt) return;
+      callConnectedAt = Date.now();
+      const updateLabel = () => {
+        el("activeCallStatus").textContent = `Connesso · ${formatDuration(getActiveCallElapsedSec())}`;
+      };
+      updateLabel();
+      callTimerInterval = setInterval(updateLabel, 1000);
+    }
+
+    function cleanupCallMediaAndPeer() {
+      clearCallTimer();
+      pendingIceCandidates = [];
+      if (pc) {
+        try {
+          pc.ontrack = null;
+          pc.onicecandidate = null;
+          pc.onconnectionstatechange = null;
+          pc.close();
+        } catch (_) {}
+        pc = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      el("localVideo").srcObject = null;
+      el("remoteVideo").srcObject = null;
+      el("remoteAudio").srcObject = null;
+      isMuted = false;
+      isCamOff = false;
+      el("toggleMuteBtn").textContent = "🎤 Muto";
+      el("toggleCamBtn").textContent = "📷 Camera";
+      el("toggleCamBtn").style.display = "none";
+      el("callVideosBox").classList.remove("active");
+      el("activeCallCard").classList.remove("video-mode");
+      el("callModal").classList.remove("active");
+      el("incomingCallModal").classList.remove("active");
+      pendingIncomingCall = null;
+      currentCallId = null;
+      currentCallPeer = null;
+      currentCallWithVideo = false;
+    }
+
+    async function acquireLocalMedia(withVideo) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Il tuo browser non supporta le chiamate multimediali.");
+      }
+      return navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: withVideo
+          ? {
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              facingMode: "user",
+            }
+          : false,
+      });
+    }
+
+    function createPeerConnection(callId) {
+      const conn = new RTCPeerConnection(RTC_CONFIG);
+
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          conn.addTrack(track, localStream);
+        });
+      }
+
+      conn.ontrack = (event) => {
+        const stream = event.streams && event.streams[0];
+        if (!stream) return;
+        if (currentCallWithVideo) {
+          el("remoteVideo").srcObject = stream;
+        } else {
+          el("remoteAudio").srcObject = stream;
+        }
+        startCallTimer();
+      };
+
+      conn.onicecandidate = async (event) => {
+        if (event.candidate && currentCallId) {
+          try {
+            await api("/api/call/signal", {
+              method: "POST",
+              body: JSON.stringify({
+                call_id: callId,
+                signal_type: "ice",
+                payload: { candidate: event.candidate },
+              }),
+            });
+          } catch (_) {}
+        }
+      };
+
+      conn.onconnectionstatechange = () => {
+        if (!pc) return;
+        if (pc.connectionState === "connected") {
+          startCallTimer();
+        } else if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+          el("activeCallStatus").textContent = "Connessione interrotta";
+        }
+      };
+
+      return conn;
+    }
+
+    async function flushPendingIce() {
+      if (!pc || !pc.remoteDescription) return;
+      while (pendingIceCandidates.length > 0) {
+        const cand = pendingIceCandidates.shift();
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch (_) {}
+      }
+    }
+
+    function openActiveCallModal(peerUser, withVideo, statusText) {
+      currentCallPeer = peerUser;
+      currentCallWithVideo = Boolean(withVideo);
+      renderAvatarNode(el("activeCallAvatar"), peerUser);
+      el("activeCallName").textContent = peerUser ? (peerUser.display_name || peerUser.username) : "Contatto";
+      el("activeCallStatus").textContent = statusText || "Chiamata in corso...";
+      el("activeCallCard").classList.toggle("video-mode", currentCallWithVideo);
+      el("callVideosBox").classList.toggle("active", currentCallWithVideo);
+      el("toggleCamBtn").style.display = currentCallWithVideo ? "inline-block" : "none";
+      if (currentCallWithVideo && localStream) {
+        el("localVideo").srcObject = localStream;
+      }
+      el("callModal").classList.add("active");
+    }
+
+    async function startOutgoingCall(withVideo, targetUser = null) {
+      const peer = targetUser || activePartnerData;
+      if (!peer || !peer.id) return;
+      if (currentCallId || pendingIncomingCall) {
+        alert("Hai già una chiamata attiva o in arrivo.");
+        return;
+      }
+
+      try {
+        localStream = await acquireLocalMedia(withVideo);
+      } catch (err) {
+        alert(err.message || "Impossibile accedere a microfono o fotocamera.");
+        return;
+      }
+
+      try {
+        const res = await api("/api/call/start", {
+          method: "POST",
+          body: JSON.stringify({ recipient_id: peer.id, with_video: withVideo }),
+        });
+        currentCallId = res.call_id;
+        openActiveCallModal(peer, withVideo, "Chiamata in corso...");
+
+        pc = createPeerConnection(currentCallId);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await api("/api/call/signal", {
+          method: "POST",
+          body: JSON.stringify({
+            call_id: currentCallId,
+            signal_type: "offer",
+            payload: { sdp: offer },
+          }),
+        });
+      } catch (err) {
+        cleanupCallMediaAndPeer();
+        alert(err.message || "Errore durante l'avvio della chiamata.");
+      }
+    }
+
+    async function acceptIncomingCall() {
+      if (!pendingIncomingCall) return;
+      const callInfo = pendingIncomingCall;
+      pendingIncomingCall = null;
+      el("incomingCallModal").classList.remove("active");
+
+      try {
+        localStream = await acquireLocalMedia(Boolean(callInfo.with_video));
+      } catch (err) {
+        await api("/api/call/signal", {
+          method: "POST",
+          body: JSON.stringify({ call_id: callInfo.call_id, signal_type: "reject", payload: {} }),
+        }).catch(() => {});
+        cleanupCallMediaAndPeer();
+        loadCallLogs();
+        alert(err.message || "Permesso microfono/camera negato.");
+        return;
+      }
+
+      currentCallId = callInfo.call_id;
+      openActiveCallModal(callInfo.from_user, Boolean(callInfo.with_video), "Connessione in corso...");
+      pc = createPeerConnection(currentCallId);
+
+      if (callInfo.offerSdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(callInfo.offerSdp));
+        await flushPendingIce();
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await api("/api/call/signal", {
+          method: "POST",
+          body: JSON.stringify({
+            call_id: currentCallId,
+            signal_type: "answer",
+            payload: { sdp: answer },
+          }),
+        });
+      }
+
+      await api("/api/call/signal", {
+        method: "POST",
+        body: JSON.stringify({ call_id: currentCallId, signal_type: "accept", payload: {} }),
+      }).catch(() => {});
+      startCallTimer();
+    }
+
+    async function rejectIncomingCall() {
+      if (!pendingIncomingCall) return;
+      const callId = pendingIncomingCall.call_id;
+      cleanupCallMediaAndPeer();
+      try {
+        await api("/api/call/signal", {
+          method: "POST",
+          body: JSON.stringify({ call_id: callId, signal_type: "reject", payload: {} }),
+        });
+      } catch (_) {}
+      await loadCallLogs();
+    }
+
+    async function hangupActiveCall() {
+      const cid = currentCallId;
+      const elapsed = getActiveCallElapsedSec();
+      cleanupCallMediaAndPeer();
+      if (cid) {
+        try {
+          await api("/api/call/end", {
+            method: "POST",
+            body: JSON.stringify({ call_id: cid, reason: "hangup", duration_sec: elapsed }),
+          });
+        } catch (_) {}
+      }
+      await loadCallLogs();
+    }
+
+    async function handleCallSignalEvent(ev) {
+      if (!ev || !ev.event) return;
+
+      if (ev.event === "incoming_call") {
+        if (currentCallId || pendingIncomingCall) {
+          await api("/api/call/signal", {
+            method: "POST",
+            body: JSON.stringify({ call_id: ev.call_id, signal_type: "reject", payload: { busy: true } }),
+          }).catch(() => {});
+          return;
+        }
+        pendingIncomingCall = {
+          call_id: ev.call_id,
+          from_user: ev.from_user,
+          with_video: Boolean(ev.with_video),
+          offerSdp: null,
+        };
+        renderAvatarNode(el("incomingCallAvatar"), ev.from_user);
+        const callerName = ev.from_user ? (ev.from_user.display_name || ev.from_user.username) : "Contatto";
+        el("incomingCallTitle").textContent = `${callerName} sta chiamando...`;
+        el("incomingCallSub").textContent = ev.with_video ? "📹 Videochiamata in arrivo" : "📞 Chiamata audio in arrivo";
+        el("incomingCallModal").classList.add("active");
+        triggerIncomingCallNotification(ev.from_user, Boolean(ev.with_video));
+        return;
+      }
+
+      if (ev.event === "call_ended") {
+        if (pendingIncomingCall && pendingIncomingCall.call_id === ev.call_id) {
+          cleanupCallMediaAndPeer();
+          await loadCallLogs();
+          return;
+        }
+        if (currentCallId === ev.call_id) {
+          cleanupCallMediaAndPeer();
+          await loadCallLogs();
+          alert("Chiamata terminata.");
+        }
+        return;
+      }
+
+      if (ev.event === "call_signal") {
+        const stype = ev.signal_type;
+        const p = ev.payload || {};
+
+        if (stype === "offer") {
+          if (pendingIncomingCall && pendingIncomingCall.call_id === ev.call_id) {
+            pendingIncomingCall.offerSdp = p.sdp || null;
+          }
+          return;
+        }
+
+        if (stype === "reject") {
+          if (currentCallId === ev.call_id) {
+            cleanupCallMediaAndPeer();
+            await loadCallLogs();
+            alert("La chiamata è stata rifiutata o non ha ricevuto risposta.");
+          }
+          return;
+        }
+
+        if (stype === "accept") {
+          if (currentCallId === ev.call_id) {
+            startCallTimer();
+          }
+          return;
+        }
+
+        if (stype === "answer" && pc && currentCallId === ev.call_id && p.sdp) {
+          await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
+          await flushPendingIce();
+          startCallTimer();
+          return;
+        }
+
+        if (stype === "ice" && p.candidate) {
+          if (pc && pc.remoteDescription) {
+            try {
+              await pc.addIceCandidate(new RTCIceCandidate(p.candidate));
+            } catch (_) {}
+          } else {
+            pendingIceCandidates.push(p.candidate);
+          }
+        }
+      }
+    }
+
+    async function pollCallEvents() {
+      if (!token) return;
+      try {
+        const data = await api("/api/call/poll");
+        const list = data.events || [];
+        for (const ev of list) {
+          await handleCallSignalEvent(ev);
+        }
+      } catch (_) {}
+    }
+
+    function setEditTarget(msgObj) {
+      editingMsg = msgObj || null;
+      if (!editingMsg) {
+        el("editBanner").classList.remove("active");
+        el("sendOrSaveBtn").textContent = "Invia";
+        return;
+      }
+      selectedReplyMsg = null;
+      el("replyBanner").classList.remove("active");
+      el("editBannerSnippet").textContent = editingMsg.content || "";
+      el("editBanner").classList.add("active");
+      el("sendOrSaveBtn").textContent = "Salva";
+      el("messageInput").value = editingMsg.content || "";
+      el("messageInput").focus();
+    }
+
+    function setReplyTarget(msgObj) {
+      selectedReplyMsg = msgObj;
+      if (msgObj) {
+        setEditTarget(null);
+      }
+      document.querySelectorAll(".bubble.selected").forEach((b) => b.classList.remove("selected"));
+
+      if (!msgObj) {
+        el("replyBanner").classList.remove("active");
+        return;
+      }
+
+      const targetBubble = document.querySelector(`.bubble[data-msg-id="${msgObj.id}"]`);
+      if (targetBubble) {
+        targetBubble.classList.add("selected");
+      }
+
+      const who = msgObj.from_me ? "te stesso" : (activePartnerData ? (activePartnerData.display_name || activePartnerData.username) : "contatto");
+      let snippet = msgObj.content || "";
+      if (msgObj.msg_type === "audio") snippet = "🎤 Messaggio vocale";
+      else if (msgObj.msg_type === "image") snippet = `📷 Foto${snippet ? ": " + snippet : ""}`;
+      else if (msgObj.msg_type === "video") snippet = `🎬 Video${snippet ? ": " + snippet : ""}`;
+
+      el("replyBannerTitle").textContent = `Risposta a ${who}`;
+      el("replyBannerSnippet").textContent = snippet;
+      el("replyBanner").classList.add("active");
+      el("messageInput").focus();
+    }
+
+    function renderMe() {
+      if (!me) return;
+      setTheme(me.theme || "light");
+      renderAvatarNode(el("myAvatar"), me);
+      el("myDisplayName").textContent = me.display_name || me.username;
+      el("myHandle").innerHTML = `@${me.username} · <span class="online-label">Online</span>`;
+
+      draftAvatarPhoto = me.avatar_photo || "";
+      renderAvatarNode(el("profPhotoPreview"), {
+        avatar: me.avatar || "🙂",
+        avatar_photo: draftAvatarPhoto,
+      });
+
+      el("profUsername").value = me.username;
+      el("profDisplayName").value = me.display_name || me.username;
+      el("profAvatar").value = me.avatar || "🙂";
+      el("profBio").value = me.bio || "";
+      el("themeSelect").value = me.theme || "light";
+      el("enterToSendCheckbox").checked = Boolean(me.enter_to_send);
+      renderStoriesStrip();
+      updateInstallButtons();
+      applyChatWallpaper();
+    }
+
+    function renderChatList() {
+      const q = (el("filterChatsInput").value || "").trim().toLowerCase();
+      const filtered = chats.filter((c) => {
+        const name = (c.display_name || "").toLowerCase();
+        const uname = (c.username || "").toLowerCase();
+        return !q || name.includes(q) || uname.includes(q);
+      });
+
+      const totalUnread = chats.reduce((acc, c) => acc + (c.id === activePartnerId ? 0 : (c.unread_count || 0)), 0);
+      document.title = totalUnread > 0 ? `(${totalUnread}) Filo — Chat Privata` : "Filo — Chat Privata";
+
+      const container = el("chatList");
+      container.innerHTML = "";
+
+      if (!filtered.length) {
+        container.innerHTML = `<div style="padding:20px;color:var(--text-muted);font-size:13px;">Nessuna chat trovata. Aggiungi un contatto con il suo nome utente esatto.</div>`;
+        return;
+      }
+
+      for (const c of filtered) {
+        const item = document.createElement("div");
+        item.className = "chat-item" + (c.id === activePartnerId ? " active" : "");
+        const previewHtml = c.is_typing
+          ? `<span class="typing-label">sta scrivendo...</span>`
+          : (c.last_message || (c.is_online ? `<span class="online-label">Online</span>` : (c.bio || "Nessun messaggio")));
+
+        const unread = c.id === activePartnerId ? 0 : (c.unread_count || 0);
+        const badgeHtml = unread > 0 ? `<span class="unread-badge">${unread}</span>` : "";
+        const statusDot = c.has_status ? ` <span title="Ha uno stato 24h attivo" style="color:var(--accent);font-size:11px;">●</span>` : "";
+
+        const avatarWrap = document.createElement("div");
+        avatarWrap.className = "avatar-wrap";
+        const avBox = document.createElement("div");
+        avBox.className = "avatar";
+        renderAvatarNode(avBox, c);
+        avatarWrap.appendChild(avBox);
+        if (c.is_online) {
+          const dot = document.createElement("span");
+          dot.className = "online-dot";
+          dot.title = "Online";
+          avatarWrap.appendChild(dot);
+        }
+
+        item.appendChild(avatarWrap);
+
+        const meta = document.createElement("div");
+        meta.className = "chat-meta";
+        meta.innerHTML = `
+          <div class="chat-row-top">
+            <span class="chat-title">${c.display_name || c.username}${statusDot} <span style="color:var(--text-muted);font-weight:400;font-size:12px;">@${c.username}</span></span>
+            <span class="chat-time">${formatTime(c.last_message_at)}</span>
+          </div>
+          <div class="chat-row-bottom">
+            <div class="chat-preview">${previewHtml}</div>
+            ${badgeHtml}
+          </div>
+        `;
+        item.appendChild(meta);
+        item.addEventListener("click", () => openChat(c.id));
+        container.appendChild(item);
+      }
+    }
+
+    function updatePartnerHeader(partner, isTyping) {
+      if (!partner) return;
+      renderAvatarNode(el("partnerAvatar"), partner);
+      el("partnerName").textContent = partner.display_name || partner.username;
+      el("partnerOnlineDot").style.display = partner.is_online ? "block" : "none";
+      el("drawerPartnerHandle").textContent = `@${partner.username}`;
+
+      if (isTyping) {
+        el("partnerSub").innerHTML = `<span class="typing-label">sta scrivendo...</span>`;
+      } else {
+        el("partnerSub").innerHTML = `@${partner.username} · ${formatLastSeen(partner)}`;
+      }
+    }
+
+    async function toggleReaction(messageId, emoji) {
+      try {
+        await api(`/api/messages/${messageId}/reaction`, {
+          method: "POST",
+          body: JSON.stringify({ emoji }),
+        });
+        openPickerMsgId = null;
+        lastMessagesSignature = "";
+        await refreshActiveChat();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function renderMessages(messages) {
+      const signature = JSON.stringify(
+        messages.map((m) => [
+          m.id,
+          m.deleted,
+          m.content,
+          m.msg_type,
+          m.edited_at,
+          m.is_read,
+          m.reactions,
+          openPickerMsgId === m.id,
+        ])
+      );
+      if (signature === lastMessagesSignature) return;
+      lastMessagesSignature = signature;
+
+      const area = el("messagesArea");
+      area.innerHTML = "";
+
+      for (const m of messages) {
+        const div = document.createElement("div");
+        div.className =
+          "bubble " +
+          (m.from_me ? "out" : "in") +
+          (m.deleted ? " deleted" : "") +
+          (selectedReplyMsg && selectedReplyMsg.id === m.id ? " selected" : "");
+        div.setAttribute("data-msg-id", String(m.id));
+
+        if (m.reply_to) {
+          const qBox = document.createElement("div");
+          qBox.className = "quoted-box";
+          const qSender = document.createElement("div");
+          qSender.className = "quoted-sender";
+          qSender.textContent = m.reply_to.sender_name || "Messaggio";
+          const qText = document.createElement("div");
+          qText.className = "quoted-text";
+          qText.textContent = m.reply_to.snippet || "";
+          qBox.appendChild(qSender);
+          qBox.appendChild(qText);
+          qBox.addEventListener("click", () => {
+            const orig = document.querySelector(`.bubble[data-msg-id="${m.reply_to.id}"]`);
+            if (orig) {
+              orig.scrollIntoView({ behavior: "smooth", block: "center" });
+              orig.classList.add("selected");
+              setTimeout(() => {
+                if (!selectedReplyMsg || selectedReplyMsg.id !== m.reply_to.id) {
+                  orig.classList.remove("selected");
+                }
+              }, 1400);
+            }
+          });
+          div.appendChild(qBox);
+        }
+
+        if (!m.deleted && m.msg_type === "audio" && m.audio_data) {
+          const vBox = document.createElement("div");
+          vBox.className = "voice-box";
+          const audio = document.createElement("audio");
+          audio.controls = true;
+          audio.preload = "metadata";
+          audio.src = m.audio_data;
+          const durLabel = document.createElement("span");
+          durLabel.style.fontSize = "11px";
+          durLabel.textContent = `🎤 Vocale (${formatDuration(m.audio_duration)})`;
+          vBox.appendChild(audio);
+          vBox.appendChild(durLabel);
+          div.appendChild(vBox);
+        } else if (!m.deleted && m.msg_type === "image" && m.media_data) {
+          const mWrap = document.createElement("div");
+          mWrap.className = "media-wrap";
+          const img = document.createElement("img");
+          img.src = m.media_data;
+          img.alt = "Foto";
+          img.addEventListener("click", () => openLightbox(m.media_data, "image", `filo-foto-${m.id}.jpg`));
+          mWrap.appendChild(img);
+
+          const actions = document.createElement("div");
+          actions.className = "media-actions";
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "media-btn";
+          openBtn.textContent = "🔍 Apri";
+          openBtn.addEventListener("click", () => openLightbox(m.media_data, "image", `filo-foto-${m.id}.jpg`));
+
+          const dlLink = document.createElement("a");
+          dlLink.className = "media-btn";
+          dlLink.href = m.media_data;
+          dlLink.download = `filo-foto-${m.id}.jpg`;
+          dlLink.textContent = "⬇ Scarica";
+
+          actions.appendChild(openBtn);
+          actions.appendChild(dlLink);
+          mWrap.appendChild(actions);
+
+          if (m.content) {
+            const cap = document.createElement("div");
+            cap.textContent = m.content;
+            mWrap.appendChild(cap);
+          }
+          div.appendChild(mWrap);
+        } else if (!m.deleted && m.msg_type === "video" && m.media_data) {
+          const mWrap = document.createElement("div");
+          mWrap.className = "media-wrap";
+          const vid = document.createElement("video");
+          vid.src = m.media_data;
+          vid.controls = true;
+          vid.playsInline = true;
+          mWrap.appendChild(vid);
+
+          const actions = document.createElement("div");
+          actions.className = "media-actions";
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "media-btn";
+          openBtn.textContent = "⛶ Schermo intero";
+          openBtn.addEventListener("click", () => openLightbox(m.media_data, "video", `filo-video-${m.id}.mp4`));
+
+          const dlLink = document.createElement("a");
+          dlLink.className = "media-btn";
+          dlLink.href = m.media_data;
+          dlLink.download = `filo-video-${m.id}.mp4`;
+          dlLink.textContent = "⬇ Scarica";
+
+          actions.appendChild(openBtn);
+          actions.appendChild(dlLink);
+          mWrap.appendChild(actions);
+
+          if (m.content) {
+            const cap = document.createElement("div");
+            cap.textContent = m.content;
+            mWrap.appendChild(cap);
+          }
+          div.appendChild(mWrap);
+        } else {
+          const textNode = document.createElement("div");
+          textNode.textContent = m.content;
+          div.appendChild(textNode);
+        }
+
+        if (!m.deleted && Array.isArray(m.reactions) && m.reactions.length > 0) {
+          const rRow = document.createElement("div");
+          rRow.className = "reactions-row";
+          for (const r of m.reactions) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "reaction-chip" + (r.reacted_by_me ? " mine" : "");
+            chip.textContent = `${r.emoji} ${r.count}`;
+            chip.addEventListener("click", () => toggleReaction(m.id, r.emoji));
+            rRow.appendChild(chip);
+          }
+          div.appendChild(rRow);
+        }
+
+        if (!m.deleted) {
+          const picker = document.createElement("div");
+          picker.className = "reaction-picker" + (openPickerMsgId === m.id ? " open" : "");
+          for (const em of QUICK_REACTIONS) {
+            const emBtn = document.createElement("button");
+            emBtn.type = "button";
+            emBtn.className = "picker-emoji-btn";
+            emBtn.textContent = em;
+            emBtn.addEventListener("click", () => toggleReaction(m.id, em));
+            picker.appendChild(emBtn);
+          }
+          div.appendChild(picker);
+        }
+
+        const footer = document.createElement("div");
+        footer.className = "bubble-footer";
+
+        if (!m.deleted) {
+          const reactBtn = document.createElement("button");
+          reactBtn.type = "button";
+          reactBtn.className = "msg-action-btn";
+          reactBtn.textContent = "+ Emoji";
+          reactBtn.addEventListener("click", () => {
+            openPickerMsgId = openPickerMsgId === m.id ? null : m.id;
+            lastMessagesSignature = "";
+            renderMessages(messages);
+          });
+          footer.appendChild(reactBtn);
+
+          const replyBtn = document.createElement("button");
+          replyBtn.type = "button";
+          replyBtn.className = "msg-action-btn";
+          replyBtn.textContent = "Rispondi";
+          replyBtn.addEventListener("click", () => setReplyTarget(m));
+          footer.appendChild(replyBtn);
+        }
+
+        if (m.from_me && !m.deleted && (m.msg_type || "text") === "text") {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "msg-action-btn";
+          editBtn.textContent = "Modifica";
+          editBtn.addEventListener("click", () => setEditTarget(m));
+          footer.appendChild(editBtn);
+        }
+
+        if (m.from_me && !m.deleted) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "msg-action-btn";
+          delBtn.textContent = "Elimina";
+          delBtn.addEventListener("click", () => deleteMessageById(m.id));
+          footer.appendChild(delBtn);
+        }
+
+        if (m.edited_at && !m.deleted) {
+          const edSpan = document.createElement("span");
+          edSpan.className = "edited-tag";
+          edSpan.textContent = "modificato";
+          footer.appendChild(edSpan);
+        }
+
+        const timeSpan = document.createElement("span");
+        timeSpan.textContent = formatTime(m.created_at);
+        footer.appendChild(timeSpan);
+
+        if (m.from_me) {
+          const tickSpan = document.createElement("span");
+          tickSpan.className = "read-tick" + (m.is_read ? " seen" : "");
+          tickSpan.textContent = m.is_read ? "✓✓" : "✓";
+          tickSpan.title = m.is_read ? "Letto" : "Inviato";
+          footer.appendChild(tickSpan);
+        }
+
+        div.appendChild(footer);
+        area.appendChild(div);
+      }
+
+      area.scrollTop = area.scrollHeight;
+    }
+
+    async function deleteMessageById(messageId) {
+      if (!confirm("Eliminare questo messaggio per tutti?")) return;
+      try {
+        await api(`/api/messages/${messageId}`, { method: "DELETE" });
+        if (selectedReplyMsg && selectedReplyMsg.id === messageId) {
+          setReplyTarget(null);
+        }
+        if (editingMsg && editingMsg.id === messageId) {
+          setEditTarget(null);
+          el("messageInput").value = "";
+        }
+        if (openPickerMsgId === messageId) {
+          openPickerMsgId = null;
+        }
+        lastMessagesSignature = "";
+        if (activePartnerId) {
+          await refreshActiveChat();
+        }
+        await loadChats();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function loadChats() {
+      const data = await api("/api/chats");
+      const nextChats = data.chats || [];
+
+      for (const c of nextChats) {
+        const prevId = knownLastMsgByPartner[c.id] || 0;
+        const currId = c.last_message_id || 0;
+        if (
+          chatsBootstrapped &&
+          currId > prevId &&
+          me &&
+          c.last_sender_id &&
+          c.last_sender_id !== me.id
+        ) {
+          triggerIncomingNotification(c);
+        }
+        knownLastMsgByPartner[c.id] = currId;
+      }
+
+      chatsBootstrapped = true;
+      chats = nextChats;
+      renderChatList();
+    }
+
+    async function refreshActiveChat() {
+      if (!activePartnerId) return;
+      const data = await api(`/api/messages/${activePartnerId}`);
+      activePartnerData = data.partner;
+      updatePartnerHeader(data.partner, Boolean(data.partner_typing));
+      renderMessages(data.messages || []);
+    }
+
+    async function openChat(partnerId) {
+      activePartnerId = partnerId;
+      lastMessagesSignature = "";
+      openPickerMsgId = null;
+      setEditTarget(null);
+      setReplyTarget(null);
+      el("chatSettingsDrawer").classList.remove("active");
+      el("wallpaperBar").classList.remove("active");
+      showMainView("chat");
+      applyChatWallpaper();
+      el("appShell").classList.add("pane-open");
+      renderChatList();
+      await refreshActiveChat();
+      await loadChats();
+      el("messageInput").focus();
+    }
+
+    function showMainView(viewName) {
+      el("emptyPane").style.display = viewName === "empty" ? "flex" : "none";
+      el("chatView").classList.toggle("active", viewName === "chat");
+      el("callsView").classList.toggle("active", viewName === "calls");
+      el("settingsView").classList.toggle("active", viewName === "settings");
+      el("btnChatsTab").classList.toggle("active", viewName === "chat" || viewName === "empty");
+      el("btnCallsTab").classList.toggle("active", viewName === "calls");
+      el("btnSettingsTab").classList.toggle("active", viewName === "settings");
+    }
+
+    async function notifyTyping(isTyping) {
+      if (!activePartnerId || !token) return;
+      try {
+        await api("/api/typing", {
+          method: "POST",
+          body: JSON.stringify({ recipient_id: activePartnerId, is_typing: isTyping }),
+        });
+      } catch (_) {}
+    }
+
+    async function enterApp() {
+      const data = await api("/api/me");
+      me = data.user;
+      renderMe();
+      updateNotificationUI();
+      el("bootScreen").classList.remove("active");
+      el("authScreen").style.display = "none";
+      el("appShell").classList.add("active");
+      showMainView("empty");
+      await loadChats();
+      await loadStatuses();
+      await loadCallLogs();
+      await pollCallEvents();
+
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (!token) return;
+        try {
+          await pollCallEvents();
+          await loadChats();
+          await loadStatuses();
+          if (el("callsView").classList.contains("active")) {
+            await loadCallLogs();
+          }
+          if (activePartnerId && el("chatView").classList.contains("active")) {
+            await refreshActiveChat();
+          }
+        } catch (err) {
+          if (err && err.status === 401) {
+            resetToAuth();
+          }
+        }
+      }, 2000);
+    }
+
+    function resetToAuth() {
+      cleanupCallMediaAndPeer();
+      closeContactProfile();
+      closeCreateStatusModal();
+      closeStoryViewer();
+      token = "";
+      me = null;
+      draftAvatarPhoto = "";
+      myStatuses = [];
+      contactStatusGroups = [];
+      callLogs = [];
+      activePartnerId = null;
+      activePartnerData = null;
+      openPickerMsgId = null;
+      knownLastMsgByPartner = {};
+      chatsBootstrapped = false;
+      setEditTarget(null);
+      setReplyTarget(null);
+      lastMessagesSignature = "";
+      localStorage.removeItem(TOKEN_KEY);
+      if (pollTimer) clearInterval(pollTimer);
+      setTheme("light");
+      document.title = "Filo — Chat Privata";
+      el("bootScreen").classList.remove("active");
+      el("appShell").classList.remove("active", "pane-open");
+      el("authScreen").style.display = "flex";
+      updateInstallButtons();
+    }
+
+    /* ==================== SFONDO CHAT & REGISTRO CHIAMATE ==================== */
+    el("toggleWallpaperBtn").addEventListener("click", () => {
+      el("chatSettingsDrawer").classList.remove("active");
+      el("wallpaperBar").classList.toggle("active");
+      applyChatWallpaper();
+    });
+
+    document.querySelectorAll(".wallpaper-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setChatWallpaper(btn.getAttribute("data-wp") || "default");
+      });
+    });
+
+    el("pickWallpaperImgBtn").addEventListener("click", () => {
+      el("wallpaperImageInput").click();
+    });
+
+    el("wallpaperImageInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        alert("Seleziona un file immagine per lo sfondo.");
+        return;
+      }
+      try {
+        const compressed = await compressImageFile(file, 1024, 0.82);
+        setChatWallpaper(compressed);
+      } catch (err) {
+        alert(err.message || "Impossibile impostare l'immagine di sfondo.");
+      }
+    });
+
+    el("resetWallpaperBtn").addEventListener("click", () => {
+      setChatWallpaper("default");
+    });
+
+    el("btnCallsTab").addEventListener("click", async () => {
+      showMainView("calls");
+      el("appShell").classList.add("pane-open");
+      await loadCallLogs();
+    });
+
+    el("backFromCallsBtn").addEventListener("click", () => {
+      el("appShell").classList.remove("pane-open");
+      showMainView(activePartnerId ? "chat" : "empty");
+    });
+
+    el("clearCallLogsBtn").addEventListener("click", async () => {
+      if (!confirm("Vuoi svuotare tutto il registro delle chiamate?")) return;
+      try {
+        await api("/api/calls", { method: "DELETE" });
+        callLogs = [];
+        renderCallLogs();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    /* ==================== EVENT LISTENERS PROFILO CONTATTO ==================== */
+    el("openPartnerProfileTrigger").addEventListener("click", () => {
+      if (activePartnerId) openContactProfile(activePartnerId);
+    });
+    el("viewProfileHeaderBtn").addEventListener("click", () => {
+      if (activePartnerId) openContactProfile(activePartnerId);
+    });
+    el("drawerViewProfileBtn").addEventListener("click", () => {
+      el("chatSettingsDrawer").classList.remove("active");
+      if (activePartnerId) openContactProfile(activePartnerId);
+    });
+    el("closeContactProfileBtn").addEventListener("click", closeContactProfile);
+    el("contactProfileModal").addEventListener("click", (e) => {
+      if (e.target === el("contactProfileModal")) closeContactProfile();
+    });
+
+    el("cpAvatar").addEventListener("click", () => {
+      if (!viewedProfileData || !viewedProfileData.user) return;
+      const photo = (viewedProfileData.user.avatar_photo || "").trim();
+      if (photo && photo.startsWith("data:image/")) {
+        openLightbox(photo, "image", `profilo-${viewedProfileData.user.username}.jpg`);
+      }
+    });
+
+    el("cpViewStatusBtn").addEventListener("click", () => {
+      if (!viewedProfileData || !viewedProfileData.user || !viewedProfileData.statuses.length) return;
+      const u = viewedProfileData.user;
+      const list = viewedProfileData.statuses;
+      closeContactProfile();
+      openStoryViewer(u, list, 0);
+    });
+
+    el("cpAudioCallBtn").addEventListener("click", () => {
+      if (!viewedProfileData || !viewedProfileData.user) return;
+      const target = viewedProfileData.user;
+      closeContactProfile();
+      startOutgoingCall(false, target);
+    });
+
+    el("cpVideoCallBtn").addEventListener("click", () => {
+      if (!viewedProfileData || !viewedProfileData.user) return;
+      const target = viewedProfileData.user;
+      closeContactProfile();
+      startOutgoingCall(true, target);
+    });
+
+    el("cpRemoveContactBtn").addEventListener("click", async () => {
+      if (!viewedProfileData || !viewedProfileData.user) return;
+      const target = viewedProfileData.user;
+      if (!confirm(`Vuoi rimuovere ${target.display_name || target.username} dai contatti?`)) return;
+      try {
+        await api(`/api/contacts/${target.id}`, { method: "DELETE" });
+        closeContactProfile();
+        if (activePartnerId === target.id) {
+          activePartnerId = null;
+          activePartnerData = null;
+          el("appShell").classList.remove("pane-open");
+          showMainView("empty");
+        }
+        await loadChats();
+        await loadStatuses();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    /* ==================== EVENT LISTENERS STATI 24H ==================== */
+    el("newStatusQuickBtn").addEventListener("click", openCreateStatusModal);
+    el("closeCreateStatusBtn").addEventListener("click", closeCreateStatusModal);
+    el("createStatusModal").addEventListener("click", (e) => {
+      if (e.target === el("createStatusModal")) closeCreateStatusModal();
+    });
+
+    el("stTabText").addEventListener("click", () => {
+      statusCreateMode = "text";
+      el("stTabText").classList.add("active");
+      el("stTabImage").classList.remove("active");
+      el("stTextBox").style.display = "block";
+      el("stImageBox").style.display = "none";
+    });
+
+    el("stTabImage").addEventListener("click", () => {
+      statusCreateMode = "image";
+      el("stTabImage").classList.add("active");
+      el("stTabText").classList.remove("active");
+      el("stImageBox").style.display = "block";
+      el("stTextBox").style.display = "none";
+    });
+
+    el("statusSwatches").addEventListener("click", (e) => {
+      const btn = e.target.closest(".swatch-btn");
+      if (!btn) return;
+      document.querySelectorAll("#statusSwatches .swatch-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedStatusColor = btn.getAttribute("data-color") || "#5b5ce6";
+    });
+
+    el("pickStatusImgBtn").addEventListener("click", () => {
+      el("statusImageFile").click();
+    });
+
+    el("statusImageFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        alert("Seleziona un file immagine.");
+        return;
+      }
+      try {
+        draftStatusImage = await compressImageFile(file, 1080, 0.85);
+        el("statusImgPreview").src = draftStatusImage;
+        el("statusImgPreviewWrap").style.display = "block";
+      } catch (err) {
+        alert(err.message || "Impossibile caricare l'immagine.");
+      }
+    });
+
+    el("publishStatusBtn").addEventListener("click", async () => {
+      try {
+        if (statusCreateMode === "image") {
+          if (!draftStatusImage) {
+            alert("Scegli prima una foto da pubblicare nello stato.");
+            return;
+          }
+          await api("/api/statuses", {
+            method: "POST",
+            body: JSON.stringify({
+              status_type: "image",
+              content: el("statusCaptionInput").value.trim(),
+              media_data: draftStatusImage,
+            }),
+          });
+        } else {
+          const txt = el("statusTextInput").value.trim();
+          if (!txt) {
+            alert("Scrivi un testo per il tuo stato.");
+            return;
+          }
+          await api("/api/statuses", {
+            method: "POST",
+            body: JSON.stringify({
+              status_type: "text",
+              content: txt,
+              bg_color: selectedStatusColor,
+            }),
+          });
+        }
+        closeCreateStatusModal();
+        await loadStatuses();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("svCloseBtn").addEventListener("click", async () => {
+      closeStoryViewer();
+      await loadStatuses();
+    });
+
+    el("svAddAnotherBtn").addEventListener("click", () => {
+      closeStoryViewer();
+      openCreateStatusModal();
+    });
+
+    el("svPrevZone").addEventListener("click", () => {
+      if (activeStoryIndex > 0) {
+        activeStoryIndex -= 1;
+        renderCurrentStorySlide();
+      }
+    });
+
+    el("svNextZone").addEventListener("click", async () => {
+      activeStoryIndex += 1;
+      await renderCurrentStorySlide();
+    });
+
+    el("svDeleteBtn").addEventListener("click", async () => {
+      if (!activeStoryList[activeStoryIndex]) return;
+      if (!confirm("Eliminare questo stato?")) return;
+      const sid = activeStoryList[activeStoryIndex].id;
+      try {
+        await api(`/api/statuses/${sid}`, { method: "DELETE" });
+        activeStoryList.splice(activeStoryIndex, 1);
+        await loadStatuses();
+        if (!activeStoryList.length) {
+          closeStoryViewer();
+        } else {
+          if (activeStoryIndex >= activeStoryList.length) activeStoryIndex = activeStoryList.length - 1;
+          await renderCurrentStorySlide();
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("svReplyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeStoryUser) return;
+      const replyText = el("svReplyInput").value.trim();
+      if (!replyText) return;
+      const currentSt = activeStoryList[activeStoryIndex];
+      const stSnippet = currentSt && currentSt.content ? ` "${currentSt.content.slice(0, 40)}"` : "";
+      const targetId = activeStoryUser.id;
+      try {
+        await api("/api/messages", {
+          method: "POST",
+          body: JSON.stringify({
+            recipient_id: targetId,
+            content: `[Risposta allo stato${stSnippet}]: ${replyText}`,
+            msg_type: "text",
+          }),
+        });
+        closeStoryViewer();
+        await loadStatuses();
+        await openChat(targetId);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    /* ==================== EVENT LISTENERS CHIAMATE & CHAT ==================== */
+    el("startAudioCallBtn").addEventListener("click", () => startOutgoingCall(false));
+    el("startVideoCallBtn").addEventListener("click", () => startOutgoingCall(true));
+    el("acceptCallBtn").addEventListener("click", acceptIncomingCall);
+    el("rejectCallBtn").addEventListener("click", rejectIncomingCall);
+    el("hangupCallBtn").addEventListener("click", hangupActiveCall);
+
+    el("toggleMuteBtn").addEventListener("click", () => {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach((t) => {
+        t.enabled = !isMuted;
+      });
+      el("toggleMuteBtn").textContent = isMuted ? "🔇 Riattiva mic" : "🎤 Muto";
+    });
+
+    el("toggleCamBtn").addEventListener("click", () => {
+      if (!localStream) return;
+      isCamOff = !isCamOff;
+      localStream.getVideoTracks().forEach((t) => {
+        t.enabled = !isCamOff;
+      });
+      el("toggleCamBtn").textContent = isCamOff ? "📷 Riattiva cam" : "📷 Camera";
+    });
+
+    el("lightboxCloseBtn").addEventListener("click", closeLightbox);
+    el("lightboxModal").addEventListener("click", (e) => {
+      if (e.target === el("lightboxModal")) closeLightbox();
+    });
+
+    el("toastPopup").addEventListener("click", () => {
+      el("toastPopup").classList.remove("active");
+      if (toastPartnerId) {
+        openChat(toastPartnerId);
+      }
+    });
+
+    el("enableNotifBtn").addEventListener("click", requestNotificationPermission);
+    el("settingsNotifBtn").addEventListener("click", requestNotificationPermission);
+
+    el("soundNotifCheckbox").addEventListener("change", () => {
+      soundEnabled = el("soundNotifCheckbox").checked;
+      localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0");
+      if (soundEnabled) {
+        playNotificationSound();
+      }
+    });
+
+    el("tabLogin").addEventListener("click", () => {
+      mode = "login";
+      el("tabLogin").classList.add("active");
+      el("tabRegister").classList.remove("active");
+      el("displayNameField").style.display = "none";
+      el("authSubmit").textContent = "Accedi";
+      setFeedback("authFeedback", "");
+    });
+
+    el("tabRegister").addEventListener("click", () => {
+      mode = "register";
+      el("tabRegister").classList.add("active");
+      el("tabLogin").classList.remove("active");
+      el("displayNameField").style.display = "block";
+      el("authSubmit").textContent = "Crea account";
+      setFeedback("authFeedback", "");
+    });
+
+    el("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setFeedback("authFeedback", "");
+      const username = el("authUsername").value.trim();
+      const password = el("authPassword").value;
+      const display_name = el("authDisplayName").value.trim();
+
+      try {
+        const endpoint = mode === "register" ? "/api/register" : "/api/login";
+        const payload = mode === "register" ? { username, password, display_name } : { username, password };
+        const res = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
+        token = res.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        await enterApp();
+      } catch (err) {
+        setFeedback("authFeedback", err.message);
+      }
+    });
+
+    el("filterChatsInput").addEventListener("input", renderChatList);
+
+    el("addContactBtn").addEventListener("click", async () => {
+      const uname = el("addContactInput").value.trim();
+      if (!uname) return;
+      try {
+        const res = await api("/api/contacts", {
+          method: "POST",
+          body: JSON.stringify({ username: uname }),
+        });
+        el("addContactInput").value = "";
+        await loadChats();
+        await loadStatuses();
+        if (res.contact && res.contact.id) {
+          await openChat(res.contact.id);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("toggleChatSettingsBtn").addEventListener("click", () => {
+      el("wallpaperBar").classList.remove("active");
+      el("chatSettingsDrawer").classList.toggle("active");
+    });
+
+    el("openGlobalSettingsFromChatBtn").addEventListener("click", () => {
+      el("chatSettingsDrawer").classList.remove("active");
+      showMainView("settings");
+    });
+
+    el("clearChatBtn").addEventListener("click", async () => {
+      if (!activePartnerId) return;
+      if (!confirm("Vuoi svuotare tutti i messaggi di questa chat?")) return;
+      try {
+        await api(`/api/chats/${activePartnerId}/messages`, { method: "DELETE" });
+        el("chatSettingsDrawer").classList.remove("active");
+        setEditTarget(null);
+        setReplyTarget(null);
+        lastMessagesSignature = "";
+        await refreshActiveChat();
+        await loadChats();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("removeContactBtn").addEventListener("click", async () => {
+      if (!activePartnerId) return;
+      if (!confirm("Vuoi rimuovere questo contatto dalla lista?")) return;
+      try {
+        const pid = activePartnerId;
+        await api(`/api/contacts/${pid}`, { method: "DELETE" });
+        activePartnerId = null;
+        activePartnerData = null;
+        el("chatSettingsDrawer").classList.remove("active");
+        el("appShell").classList.remove("pane-open");
+        showMainView("empty");
+        await loadChats();
+        await loadStatuses();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("cancelEditBtn").addEventListener("click", () => {
+      setEditTarget(null);
+      el("messageInput").value = "";
+    });
+
+    el("cancelReplyBtn").addEventListener("click", () => setReplyTarget(null));
+
+    el("messageInput").addEventListener("input", () => {
+      const now = Date.now();
+      if (now - lastTypingSentAt > 2000) {
+        lastTypingSentAt = now;
+        notifyTyping(true);
+      }
+    });
+
+    el("messageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activePartnerId) return;
+      const content = el("messageInput").value.trim();
+      if (!content) return;
+
+      if (editingMsg) {
+        const targetId = editingMsg.id;
+        el("messageInput").value = "";
+        setEditTarget(null);
+        try {
+          await api(`/api/messages/${targetId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ content }),
+          });
+          lastMessagesSignature = "";
+          await refreshActiveChat();
+          await loadChats();
+        } catch (err) {
+          alert(err.message);
+        }
+        return;
+      }
+
+      const replyId = selectedReplyMsg ? selectedReplyMsg.id : null;
+      el("messageInput").value = "";
+      setReplyTarget(null);
+      try {
+        await api("/api/messages", {
+          method: "POST",
+          body: JSON.stringify({
+            recipient_id: activePartnerId,
+            content,
+            msg_type: "text",
+            reply_to_id: replyId,
+          }),
+        });
+        lastMessagesSignature = "";
+        await refreshActiveChat();
+        await loadChats();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("messageInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && me && !me.enter_to_send) {
+        e.preventDefault();
+      }
+    });
+
+    el("attachMediaBtn").addEventListener("click", () => {
+      if (!activePartnerId) return;
+      el("mediaFileInput").click();
+    });
+
+    el("mediaFileInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file || !activePartnerId) return;
+
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+      if (!isImage && !isVideo) {
+        alert("Seleziona solo file foto o video.");
+        return;
+      }
+
+      if (file.size > 11 * 1024 * 1024) {
+        alert("File troppo grande (massimo 11 MB).");
+        return;
+      }
+
+      const caption = el("messageInput").value.trim();
+      const replyId = selectedReplyMsg ? selectedReplyMsg.id : null;
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        try {
+          await api("/api/messages", {
+            method: "POST",
+            body: JSON.stringify({
+              recipient_id: activePartnerId,
+              content: caption,
+              msg_type: isImage ? "image" : "video",
+              media_data: reader.result,
+              media_mime: file.type,
+              reply_to_id: replyId,
+            }),
+          });
+          el("messageInput").value = "";
+          setReplyTarget(null);
+          lastMessagesSignature = "";
+          await refreshActiveChat();
+          await loadChats();
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function stopRecordingResetUI() {
+      if (recordTickTimer) {
+        clearInterval(recordTickTimer);
+        recordTickTimer = null;
+      }
+      const btn = el("recordVoiceBtn");
+      btn.classList.remove("recording");
+      btn.textContent = "🎤";
+    }
+
+    el("recordVoiceBtn").addEventListener("click", async () => {
+      if (!activePartnerId) return;
+
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        stopRecordingResetUI();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Il tuo browser non supporta la registrazione vocale.");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            audioChunks.push(ev.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const durationSec = Math.max(1, Math.round((Date.now() - recordStartedAt) / 1000));
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          if (blob.size < 200) return;
+
+          const replyId = selectedReplyMsg ? selectedReplyMsg.id : null;
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const base64Audio = reader.result;
+            try {
+              await api("/api/messages", {
+                method: "POST",
+                body: JSON.stringify({
+                  recipient_id: activePartnerId,
+                  msg_type: "audio",
+                  audio_data: base64Audio,
+                  audio_duration: durationSec,
+                  reply_to_id: replyId,
+                }),
+              });
+              setReplyTarget(null);
+              lastMessagesSignature = "";
+              await refreshActiveChat();
+              await loadChats();
+            } catch (err) {
+              alert(err.message);
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        recordStartedAt = Date.now();
+        mediaRecorder.start();
+        const btn = el("recordVoiceBtn");
+        btn.classList.add("recording");
+        btn.textContent = "⏹ 0:00";
+        recordTickTimer = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - recordStartedAt) / 1000);
+          btn.textContent = `⏹ ${formatDuration(elapsed)}`;
+          if (elapsed >= 60 && mediaRecorder && mediaRecorder.state === "recording") {
+            mediaRecorder.stop();
+            stopRecordingResetUI();
+          }
+        }, 500);
+      } catch (err) {
+        alert("Permesso microfono negato o microfono non disponibile.");
+      }
+    });
+
+    el("btnChatsTab").addEventListener("click", () => {
+      showMainView(activePartnerId ? "chat" : "empty");
+    });
+
+    el("btnSettingsTab").addEventListener("click", () => {
+      showMainView("settings");
+      el("appShell").classList.add("pane-open");
+    });
+
+    el("backToChatsBtn").addEventListener("click", () => {
+      el("appShell").classList.remove("pane-open");
+    });
+
+    el("backFromSettingsBtn").addEventListener("click", () => {
+      el("appShell").classList.remove("pane-open");
+      showMainView(activePartnerId ? "chat" : "empty");
+    });
+
+    el("chooseAvatarPhotoBtn").addEventListener("click", () => {
+      el("avatarPhotoInput").click();
+    });
+
+    el("removeAvatarPhotoBtn").addEventListener("click", () => {
+      draftAvatarPhoto = "";
+      renderAvatarNode(el("profPhotoPreview"), {
+        avatar: el("profAvatar").value.trim() || "🙂",
+        avatar_photo: "",
+      });
+    });
+
+    el("avatarPhotoInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        alert("Seleziona un file immagine.");
+        return;
+      }
+      setFeedback("profileFeedback", "");
+      try {
+        draftAvatarPhoto = await compressImageFile(file, 256, 0.82);
+        renderAvatarNode(el("profPhotoPreview"), {
+          avatar: el("profAvatar").value.trim() || "🙂",
+          avatar_photo: draftAvatarPhoto,
+        });
+        setFeedback("profileFeedback", "Foto caricata nell'anteprima: ora premi 'Salva profilo'.", true);
+      } catch (err) {
+        setFeedback("profileFeedback", err.message || "Errore durante il caricamento della foto.");
+      }
+    });
+
+    el("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setFeedback("profileFeedback", "");
+      try {
+        const res = await api("/api/profile", {
+          method: "PATCH",
+          body: JSON.stringify({
+            username: el("profUsername").value.trim(),
+            display_name: el("profDisplayName").value.trim(),
+            avatar: el("profAvatar").value.trim(),
+            avatar_photo: draftAvatarPhoto,
+            bio: el("profBio").value.trim(),
+          }),
+        });
+        me = res.user;
+        renderMe();
+        await loadChats();
+        setFeedback("profileFeedback", "Profilo e foto profilo salvati.", true);
+      } catch (err) {
+        setFeedback("profileFeedback", err.message);
+      }
+    });
+
+    el("themeSelect").addEventListener("change", async () => {
+      try {
+        const res = await api("/api/profile", {
+          method: "PATCH",
+          body: JSON.stringify({ theme: el("themeSelect").value }),
+        });
+        me = res.user;
+        renderMe();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("enterToSendCheckbox").addEventListener("change", async () => {
+      try {
+        const res = await api("/api/profile", {
+          method: "PATCH",
+          body: JSON.stringify({ enter_to_send: el("enterToSendCheckbox").checked }),
+        });
+        me = res.user;
+        renderMe();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("passwordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setFeedback("passwordFeedback", "");
+      try {
+        await api("/api/password", {
+          method: "POST",
+          body: JSON.stringify({
+            current_password: el("currentPassword").value,
+            new_password: el("newPassword").value,
+          }),
+        });
+        el("currentPassword").value = "";
+        el("newPassword").value = "";
+        setFeedback("passwordFeedback", "Password aggiornata.", true);
+      } catch (err) {
+        setFeedback("passwordFeedback", err.message);
+      }
+    });
+
+    el("logoutBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/logout", { method: "POST" });
+      } catch (_) {}
+      resetToAuth();
+    });
+
+    el("deleteAccountBtn").addEventListener("click", async () => {
+      if (!confirm("Vuoi eliminare davvero il tuo account e tutti i tuoi dati?")) return;
+      try {
+        await api("/api/account", { method: "DELETE" });
+        resetToAuth();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function bootstrapSession() {
+      applyChatWallpaper();
+      updateInstallButtons();
+      if (!token) return;
+      el("bootScreen").classList.add("active");
+      el("authScreen").style.display = "none";
+
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          await enterApp();
+          return;
+        } catch (err) {
+          if (err && err.status === 401) {
+            resetToAuth();
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
+
+      el("bootScreen").classList.remove("active");
+      el("authScreen").style.display = "flex";
+    }
+
+    bootstrapSession();
+  </script>
+</body>
+</html>
