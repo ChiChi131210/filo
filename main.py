@@ -1,11 +1,17 @@
 import hashlib
 import json
+import os
 import secrets
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
+
+try:
+    import libsql
+except ImportError:
+    libsql = None
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,6 +26,10 @@ STATIC_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR = Path("/data") if Path("/data").exists() else BASE_DIR
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "filo.db"
+
+_TURSO_URL = os.environ.get("TURSO_DATABASE_URL", "").strip()
+_TURSO_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "").strip()
+_TURSO_SYNCED = False
 
 SESSION_TTL_DAYS = 90
 ONLINE_WINDOW_SECONDS = 45
@@ -54,7 +64,26 @@ def future_iso(days: int = SESSION_TTL_DAYS) -> str:
     return (now_utc() + timedelta(days=days)).isoformat()
 
 
-def get_conn() -> sqlite3.Connection:
+def _ensure_turso_sync(conn) -> None:
+    global _TURSO_SYNCED
+    if not _TURSO_URL or _TURSO_SYNCED:
+        return
+    if hasattr(conn, "sync"):
+        conn.sync()
+    _TURSO_SYNCED = True
+
+
+def get_conn():
+    if _TURSO_URL and libsql is not None:
+        conn = libsql.connect(
+            str(DB_PATH),
+            sync_url=_TURSO_URL,
+            auth_token=_TURSO_TOKEN or None,
+        )
+        _ensure_turso_sync(conn)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
